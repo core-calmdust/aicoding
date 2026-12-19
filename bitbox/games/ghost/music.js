@@ -402,16 +402,18 @@ const start = {
    いい形にアレンジ」). The first take ran E7 up into A major and was too cheerful (こあ2 2026-12-19「テンションが明るすぎ
    …少し抑えてゴーストトレインっぽい雰囲気で」): now a diminished-seventh creep (G♯ B D F) up into A minor, the train
    whistle sighing in on the tonic, the theremin on the minor third under it and one toll of the title's bell, no
-   crash. Same shape and length as before (60 frames of sound, then quiet till the stage's song) */
+   crash. Still too driving (こあ2 2026-12-19「もう少し勢いを抑えた感じの方がいい」): the run is two slow eighths instead
+   of four sixteenths, no drums, the bass and the saw held instead of struck, the theremin glides up into the minor third,
+   everything a little quieter. Same length as before (60 frames of sound, then quiet till the stage's song) */
 const again = {
   t16: 6, loop: false,
-  P1: '@lead v11 o5 g+16 b16 o6 d16 f16 | @whistle v11 o5 a4. r4.',
-  P2: '@fa_dim v8 =56 4 | @tbell v9 o5 a4. r4.',
-  T: '@tbass o2 e8 e8 | o2 a4 r8 r4.',
-  V1: '@thrm ~6,5 v9 o5 f8 g+8 | o6 c4. r4.',
+  P1: '@lead v9 o5 b8 o6 d8 | @whistle v9 o5 a4. r4.',
+  P2: '@fa_dim v6 =56 4 | @tbell v8 o5 a4. r4.',
+  T: '@tbass o2 e4 | o2 a4. r4.',
+  V1: '@thrm q8 ~6,5 p5 v8 o5 g+4 | o6 c4. r4.',
   V2: '@vpad v5 r4 | o4 e4. r4.',
-  S: '@sstab v7 o3 e8 r8 | o3 a4 r8 r4.',
-  drums: 'g16 g16 g16 s16 | k4 r8 r4.',
+  S: '@slead v3 o3 e4 | o3 a4. r4.',
+  drums: 'r4 | r4. r4.',
 };
 
 /* STAGE 1 — "Moonlit Midway" (D minor, 150 bpm): a carnival two-step */
