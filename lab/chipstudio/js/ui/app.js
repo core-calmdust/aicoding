@@ -111,8 +111,8 @@ class App {
   /* [12-19 こあ「各トラックに DAC をつけたので出力はデフォルトをフラットに」「マスターでかかるならマスター向けのプラグインに」]
      the machine's output stage (its line out's filters) is the master's fixed OUTPUT slot (mixer.js outSlot): the
      project's proj.out = { on, k } (k: one of the hardware's stages), off by default = flat. The soft knee is always there. */
-  stageOf(p) { const st = CS.HW[CS.hwOf(p)].stages, o = p.out; return o && o.on ? (st.indexOf(o.k) >= 0 && o.k !== 'flat' ? o.k : st[0]) : 'flat'; }
-  fitStage() { const k = this.stageOf(this.P); if (k !== this.S.stage) { this.S.stage = k; this.audio.post({ type: 'stage', k }); } if (this.mix && this.mix.outUpd) this.mix.outUpd(); }
+  stageOf(p) { const st = CS.HW[CS.hwOf(p)].stages, o = p.out; if (!o || !o.on) return 'flat'; const k = st.indexOf(o.k) >= 0 && o.k !== 'flat' ? o.k : st[0], a = o.a != null ? Math.max(0, Math.min(1, +o.a)) : 1; return a < 1 ? k + '@' + a : k; }   // ("@a": the OUT window's AMOUNT, render.js setStage)
+  fitStage() { const k = this.stageOf(this.P); if (k !== this.S.stage) { this.S.stage = k; this.audio.post({ type: 'stage', k }); } if (this.mix && this.mix.outUpd) this.mix.outUpd(); if (window.Plugs && window.Plugs.wins.out) window.Plugs.wins.out.sync(); }
   setOut(fn) { this.begin('all'); const st = CS.HW[CS.hwOf(this.P)].stages, o = Object.assign({ on: false, k: st[0] }, this.P.out); fn(o); if (!o.on && o.k === st[0]) delete this.P.out; else this.P.out = o; this.commit(); this.fitStage(); this.save(); }
   playPos() { return this.playing ? this.playAt : this.S.pos; }
   litPitch() { return this.lit; }
