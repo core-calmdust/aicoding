@@ -61,6 +61,9 @@ class Mixer {
     if (v === UNITY) delete tr.mix; else tr.mix = v;
   }
   build() {
+    // [12-19 こあ「インストプラグインをミキサーから選択するとミキサーが頭に戻ってしまう」] a rebuild (a channel picked, a
+    // strip's slot) keeps the desk where it was scrolled
+    const keepX = this.sc && this.sc.isConnected ? this.sc.scrollLeft : 0, keepY = this.el.scrollTop;
     const A = this.app, S = A.S, P = A.P, el = this.el; el.innerHTML = ''; this.strips = {}; this.fv = {}; for (const k in this.pans || {}) if (!/[mi]$/.test(k)) delete this.pans[k];
     const box = h('div', 'mxs');
     let grp = null, chip = null; const multi = CS.isMulti(P); this.buses = {};
@@ -79,6 +82,7 @@ class Mixer {
        (a sticky strip shifted at the row's ends): the strips scroll in .mxsc, the master stands still at its right */
     const sc = this.sc = h('div', 'mxsc'); sc.append(box);
     el.append(sc, this.masterStrip());
+    if (keepX) sc.scrollLeft = keepX; if (keepY) el.scrollTop = keepY;
     // the names at the strips' feet: a name of two lines (or more) gives every strip that much room, so the faders line up
     requestAnimationFrame(() => { let mx = 0; for (const n of box.querySelectorAll('.mxn')) mx = Math.max(mx, n.scrollHeight); if (mx) box.style.setProperty('--mxnh', mx + 'px'); });
     // ([12-18 こあ「MASTER 上の？は不要」] the mixer's help mark is gone: it sat on the MASTER strip's head)
