@@ -48,7 +48,7 @@ window.BB_LIST = [
 // adventure-orchestra rewrite (こあ「ツェッペリンっぽさが随所に…別人が作曲しているような曲調に」).
 try { if (new URLSearchParams(location.search).get('mus') === 'old') { const r = BB_LIST.find(g => g.id === 'rapid'); r.files = r.files.map(f => f.replace(/music\.js\?v=\d+/, 'music-old.js?v=1')); } } catch (e) {}
 try { const mus = new URLSearchParams(location.search).get('mus'); if (mus === 'old' || mus === 'new') { const z = BB_LIST.find(g => g.id === 'zeppelin'); z.files = z.files.map(f => f.replace(/music\.js\?v=\d+/, 'music-' + mus + '.js?v=2')); } } catch (e) {}
-window.BB_APP = 'js/app.js?v=91';
+window.BB_APP = 'js/app.js?v=92';
 (function () {
   'use strict';
   const ids = BB_LIST.map(g => g.id);
