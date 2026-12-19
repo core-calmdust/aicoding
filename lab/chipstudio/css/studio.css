@@ -1515,3 +1515,68 @@ body.learn .mxf[data-lk="vol"],body.learn .mxf[data-lk="bus"],body.learn [data-l
   background:linear-gradient(90deg,color-mix(in srgb,var(--acc) 75%,transparent),color-mix(in srgb,var(--acc) 28%,transparent) 55%,transparent)}
 .devhd .sw.big{box-shadow:0 0 0 1px rgba(0,0,0,.5),0 0 10px color-mix(in srgb,var(--ic,var(--acc)) 45%,transparent),inset 0 1px 0 rgba(255,255,255,.35)}
 .devhd .kind{background:color-mix(in srgb,var(--acc) 12%,#0c1016);border-color:color-mix(in srgb,var(--acc) 40%,transparent)}
+
+/* [12-19 こあ「その下のメイン部分もより洗練」] the cards' bodies: rows on hairlines with a band under the mouse,
+   values as recessed chips only while set (blank at the default, as asked 12-17), pickers as wells with their own
+   chevron, region mute / loop as lit toggles, M / S as small keys, the notes' pitch and place as a glass readout */
+.isec .ibd{gap:0;padding:4px 0 6px}
+.isec .ibd>.ir,.isec .ibd>.ck,.isec .ibd>.sel,.isec .ibd>.gha,.isec .ibd>.latnow,.isec .ibd>.itm,.isec .ibd>.inote,.isec .ibd>.irdo{margin-left:9px;margin-right:9px}
+.isec .ibd .ir,.inote .nf,.inote .nvel{position:relative;min-height:26px}
+.isec .ibd .ir+.ir::before,.inote .nf+.nf::before,.inote .nvel+.nf::before,.inote .nf+.nvel::before{content:'';position:absolute;left:0;right:0;top:0;height:1px;background:rgba(255,255,255,.035);pointer-events:none}
+.isec .ibd .ir::after,.inote .nf::after,.inote .nvel::after{content:'';position:absolute;inset:1px -9px;border-radius:0;background:rgba(255,255,255,.028);opacity:0;transition:opacity .12s;pointer-events:none;z-index:-1}
+.isec .ibd .ir:hover::after,.inote .nf:hover::after,.inote .nvel:hover::after{opacity:1}
+.isec .ibd{position:relative;z-index:0}
+.inote .nf:hover>span:first-child,.inote .nvel:hover>span{color:#b9c3d0}
+/* a value: blank at the default (the up / down mark faint till the row is under the mouse), a recessed chip once set */
+.isec .inum{height:21px;border-radius:5px}
+.isec .inum .iud{opacity:.45;transition:opacity .12s}
+.isec .ir:hover .inum .iud,.inote .nf:hover .inum .iud,.isec .inum:hover .iud{opacity:1}
+.isec .inum:has(.inv:not(:empty)){background:linear-gradient(180deg,rgba(0,0,0,.32),rgba(0,0,0,.18));border-color:rgba(255,255,255,.06);box-shadow:inset 0 1px 2px rgba(0,0,0,.45)}
+.isec .inum:has(.inv:not(:empty)) .inv{text-shadow:0 0 8px color-mix(in srgb,var(--acc) 35%,transparent)}
+.isec .inum:hover{background:#0b1016;border-color:rgba(255,255,255,.14)}
+/* the pickers: wells with a chevron of their own */
+#insp select{-webkit-appearance:none;appearance:none;height:24px;padding:0 22px 0 8px;border-radius:6px;font-size:12.5px;color:#e3e9f1;cursor:pointer;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%238794a6' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") right 8px center/9px 6px no-repeat,linear-gradient(180deg,#0a0e14,#0e131a);
+  border:1px solid rgba(255,255,255,.1);box-shadow:inset 0 1px 2px rgba(0,0,0,.5),0 1px 0 rgba(255,255,255,.03)}
+#insp select:hover{border-color:rgba(255,255,255,.22)}
+#insp select:focus-visible{outline:0;border-color:color-mix(in srgb,var(--acc,var(--ac)) 60%,transparent);box-shadow:0 0 0 2px color-mix(in srgb,var(--acc,var(--ac)) 20%,transparent)}
+.ir.iqr{grid-template-columns:88px 1fr auto}
+.iq{height:24px;min-width:26px;font-size:11.5px;letter-spacing:.04em;background:linear-gradient(180deg,rgba(94,224,192,.16),rgba(94,224,192,.08));box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+/* the region's mute / loop: two lit toggles side by side */
+.isec .ir.ipair{grid-template-columns:1fr 1fr;gap:6px;padding:5px 0 6px}
+.isec .ir.ipair::after{display:none}
+.ipair .ick{margin:0;height:24px;justify-content:center;gap:6px;border-radius:6px;font-size:12px;color:#9aa6b6;cursor:pointer;
+  background:linear-gradient(180deg,#1a212b,#151a22);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08),inset 0 1px 0 rgba(255,255,255,.05),0 1px 2px rgba(0,0,0,.35);transition:background .12s,color .12s,box-shadow .12s}
+.ipair .ick:hover{color:#e3e9f1;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16),inset 0 1px 0 rgba(255,255,255,.05),0 1px 2px rgba(0,0,0,.35)}
+.ipair .ick input{position:absolute;opacity:0;pointer-events:none;width:0;height:0}
+.ipair .ick::before{content:'';width:6px;height:6px;border-radius:50%;background:#3a4350;box-shadow:inset 0 1px 1px rgba(0,0,0,.5);flex:none;transition:background .12s,box-shadow .12s}
+.ipair .ick:has(input:checked){color:#eef2f7;background:linear-gradient(180deg,color-mix(in srgb,var(--acc) 26%,#1a212b),color-mix(in srgb,var(--acc) 14%,#151a22));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 55%,transparent),0 0 10px color-mix(in srgb,var(--acc) 18%,transparent)}
+.ipair .ick:has(input:checked)::before{background:var(--acc);box-shadow:0 0 6px var(--acc)}
+.ipair .ick:has(input:indeterminate)::before{background:color-mix(in srgb,var(--acc) 55%,#3a4350)}
+.ipair .ick.off{opacity:.4}
+/* the track: M / S as small keys, the fader's lane recessed */
+.itm{gap:5px;min-height:28px}
+.itm .ms{width:22px;height:20px;border-radius:5px;font:800 11px var(--mono);border:0;color:#8f9aaa;
+  background:linear-gradient(180deg,#232b37,#1a2029);box-shadow:inset 0 0 0 1px rgba(255,255,255,.09),inset 0 1px 0 rgba(255,255,255,.07),0 1px 2px rgba(0,0,0,.45)}
+.itm .ms:hover{color:#e6ebf2}
+.itm .ms.on{background:linear-gradient(180deg,#2a5a92,#1d3b63);color:#e3f1ff;box-shadow:inset 0 0 0 1px #5aaeff,0 0 8px rgba(90,174,255,.35)}
+.itm .ms.so.on{background:linear-gradient(180deg,#6b5714,#4f4010);color:#fff4c7;box-shadow:inset 0 0 0 1px #ffd24a,0 0 8px rgba(255,210,74,.35)}
+/* the notes' pitch and place: a glass readout */
+.irdo{margin:5px 0 4px;padding:3px 8px;border-radius:7px;background:radial-gradient(140% 120% at 50% 0%,color-mix(in srgb,var(--acc) 9%,#0e1513),#080c10 80%);
+  border:1px solid rgba(255,255,255,.07);box-shadow:inset 0 2px 8px rgba(0,0,0,.6),0 1px 0 rgba(255,255,255,.04);position:relative;overflow:hidden}
+.irdo::after{content:'';position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(255,255,255,.02) 0 1px,transparent 1px 3px),linear-gradient(180deg,rgba(255,255,255,.05),transparent 50%)}
+.irdo .ir{grid-template-columns:52px 1fr;min-height:24px}
+.irdo .ir+.ir::before{background:rgba(255,255,255,.05)}
+.irdo .ir::after{display:none}
+.irdo .ir>.il{font-size:11px;letter-spacing:.06em;color:#6f8a86}
+.irdo .inum{background:none!important;border-color:transparent!important;box-shadow:none!important}
+.irdo .inum .inv,.irdo .itx{font:700 13.5px var(--mono);color:color-mix(in srgb,var(--acc) 80%,#fff);text-align:right;text-shadow:0 0 10px color-mix(in srgb,var(--acc) 45%,transparent)}
+.irdo .itx{color:#dff2ee;text-shadow:0 0 8px rgba(223,247,240,.22)}
+/* the notes' small buttons and the settings' rows in the same quiet key style */
+.inote .nacts .tb{background:linear-gradient(180deg,#1f2630,#181e27);border-color:rgba(255,255,255,.1);box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}
+.isec .ibd>.ck{min-height:26px;margin-top:0;margin-bottom:0}
+.isec .ibd>.sel{min-height:30px;margin-top:0;margin-bottom:0}
+#insp .isec .ibd>.ck.ghost,#insp .isec .ibd>.gha,#insp .isec .ibd>.sel.stg{margin-left:9px;margin-right:9px}
+#insp .isec .ibd>.gha{margin-left:31px;margin-bottom:2px}
+#insp .isec .ibd>.latnow{margin:-2px 9px 4px}
+#insp select{box-shadow:inset 0 1px 2px rgba(0,0,0,.5)}
