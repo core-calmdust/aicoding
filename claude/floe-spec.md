@@ -37,5 +37,5 @@ URL: https://core-calmdust.github.io/aicoding/puzzle/floe/ ／ 2026-12-20 に **
 
 ## 大百科
 - shared/atlas.js（GAMES・統計・名前の同期、original・alpha）、shared/atlas-account.js（同期の合わせ方）、shared/axbook.js（帯の模様・ログインのスタンプ・色）、atlas/gamelist-i18n.js、atlas/i18n.js（about・hist）、atlas/stamps.js（asia）、atlas/gamelist.js（SHOTS、atlas/shots/floe.webp は盤だけ）、トップ index.html（images/floe.webp・images/icons/floe.svg）、404.html・shared/gamedir.js・workers/atlas-share。更新情報は同じ日の新作パズルのまとめカード（#puzzle）。
-- 大百科の 3D アート（images/atlas/floe.webp・p-floe.webp）と簡易3D盤は WebGL のブラウザで描く必要があり、まだない（トップのアイコンが使われる）。Historia もまだない。
+- 大百科の 3D アート：atlas/icons3d.js の floe（雪の土手の氷3×3・岩・ふさいだ穴・開いた穴・木箱・赤いマフラーのペンギン、台座は PLINTH の木）を描いた images/atlas/floe.webp（icon-post.py で 320×320）と p-floe.webp（ペンギン、200×200）。簡易3D盤は atlas/table3d.js の floe（6×6の池）。atlas/app.js の R3・PROP_ART に floe。Historia はまだない。
 - 画像の作り直し：/tmp に @napi-rs/canvas と sharp を入れ、board.js の `thumb` を node で描いて images/floe.webp（1200×900、題字は M PLUS Rounded 1c）と atlas/shots/floe.webp（520×390、盤だけ）を作った。

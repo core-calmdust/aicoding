@@ -362,6 +362,7 @@
     quilt: () => fromIcon('quilt'),
     gallery: () => fromIcon('gallery'),
     potion: () => fromIcon('potion'),
+    floe: () => fromIcon('floe'),
     camp: () => fromIcon('camp'),
     hotaru: () => fromIcon('hotaru'),
     pearl: () => {   // パールめぐり (2026-12-11): a big white pearl threaded on a short loop of the twisted gold cord, a little black pearl on
@@ -1302,6 +1303,46 @@
       const E = 1.74; [-1, 0, 1].forEach(v => { led(E, v * K, v !== 0); led(v * K, E, v !== 1); });
       g.add(HERO(at(tile(1, true), K + .02, .86, -.02, .16, .12, -.1)));
       return g;
+    },
+    floe() {   // ペンギンすべり (2026-12-20): a 3×3 corner of the frozen pond in its snowbank (on the wooden plinth, PLINTH) — glossy ice cells with frost streaks, a grey rock,
+      // a hole already plugged by a sunk crate's planks, a fish crate on the ice beside the open hole of dark water, and
+      // the penguin in its red scarf behind it, flippers out from the shove
+      const G = new T.Group(), g = new T.Group(), K = .92;
+      const snow = C(0xe8f2f8, { roughness: .75 }), ice = k => C(k ? 0x86c9ea : 0x74bde3, { roughness: .12, metalness: .05 }), water = C(0x174d6e, { roughness: .08 }),
+        rim = C(0xdcebf4, { roughness: .5 }), rock = C(0x8d97a0, { roughness: .75 }), wood = C(0xc98a4e, { roughness: .55 }), woodD = C(0x8e5a2b, { roughness: .7 }),
+        rope = C(0xe9d2a0, { roughness: .8 }), frost = C(0xffffff, { roughness: .1, transparent: true, opacity: .55 });
+      G.add(rbox(3 * K + .2, .22, 3 * K + .2, .14, snow, true)); G.add(at(g, 0, .02, 0));
+      const crate = s => { const c = new T.Group(); c.add(rbox(.66 * s, .52 * s, .66 * s, .07 * s, wood, true));
+        [-1, 1].forEach(k => { c.add(at(mesh(new T.BoxGeometry(.68 * s, .07 * s, .07 * s), woodD), 0, .26 * s + k * .14 * s, .33 * s));
+          c.add(at(mesh(new T.BoxGeometry(.07 * s, .07 * s, .68 * s), woodD), .33 * s, .26 * s + k * .14 * s, 0)); });
+        c.add(at(mesh(new T.BoxGeometry(.7 * s, .05 * s, .05 * s), rope), 0, .53 * s, -.1 * s)); c.add(at(mesh(new T.BoxGeometry(.05 * s, .05 * s, .7 * s), rope), -.1 * s, .53 * s, 0));
+        return c; };
+      const hole = (x, z) => { g.add(at(rbox(K - .02, .06, K - .02, .14, rim, true), x, .2, z)); g.add(at(rbox(K - .24, .065, K - .24, .1, water, true), x, .2, z)); };
+      const cells = ['.', '.', '.', 'o', 'c', 'p', 'h', '.', 'r'];
+      for (let i = 0; i < 9; i++) { const x = (i % 3 - 1) * K, z = ((i / 3 | 0) - 1) * K, d = cells[i];
+        if (d === 'o') { hole(x, z); continue; }
+        if (d === 'h') { hole(x, z); for (let k = -1; k <= 1; k++) g.add(at(rbox(.62, .05, .19, .03, k ? wood : C(0xb47a42, { roughness: .6 }), true), x, .27, z + k * .21)); continue; }
+        g.add(at(rbox(K - .05, .1, K - .05, .08, ice(i % 2), true), x, .2, z));
+        [[-.12, -.15, .5, .34], [.14, .12, .5, .22]].forEach(([dx, dz, ry, w]) => g.add(at(mesh(new T.BoxGeometry(w, .004, .035), frost), x + dx, .305, z + dz, 0, ry, 0)));
+        if (d === 'r') { const r = mesh(new T.DodecahedronGeometry(.36, 1), rock); r.scale.set(1.05, .72, .95); g.add(at(r, x, .5, z, .2, .4, 0)); } }
+      g.add(at(crate(1.25), -.1, .3, 0, 0, .06, 0));
+      // the penguin (the hero, the title prop)
+      const pg = new T.Group(), blk = C(0x22262e, { roughness: .35 }), wht = C(0xfbfbf8, { roughness: .45 }), org = C(0xf0a030, { roughness: .45 }), red = C(0xe0533d, { roughness: .55 });
+      const bd = mesh(new T.SphereGeometry(.34, 28, 20), blk); bd.scale.set(1, 1.22, .95); pg.add(at(bd, 0, .42, 0));
+      const bl = mesh(new T.SphereGeometry(.28, 24, 18), wht); bl.scale.set(.95, 1.12, .62); pg.add(at(bl, 0, .38, .16));
+      pg.add(at(mesh(new T.SphereGeometry(.25, 26, 18), blk), 0, .86, .02));
+      const fc = mesh(new T.SphereGeometry(.19, 22, 16), wht); fc.scale.set(1.15, .92, .62); pg.add(at(fc, 0, .84, .14));
+      [-1, 1].forEach(sd => { pg.add(at(mesh(new T.SphereGeometry(.042, 12, 8), blk), sd * .08, .9, .245));
+        pg.add(at(mesh(new T.SphereGeometry(.014, 8, 6), wht), sd * .08 + .012, .915, .282));
+        const ck = mesh(new T.SphereGeometry(.04, 10, 8), C(0xf4a0a0, { roughness: .6 })); ck.scale.set(1, .6, .4); pg.add(at(ck, sd * .14, .83, .23));
+        const ft = mesh(new T.SphereGeometry(.1, 14, 10), org); ft.scale.set(1.2, .38, 1.5); pg.add(at(ft, sd * .13, .03, .12));
+        const wg = mesh(new T.SphereGeometry(.13, 16, 12), blk); wg.scale.set(.35, 1.2, .8); pg.add(at(wg, sd * .34, .5, .08, -.5, 0, sd * -.85)); });
+      pg.add(at(mesh(new T.ConeGeometry(.06, .15, 14), org), 0, .82, .3, Math.PI / 2, 0, 0));
+      pg.add(at(mesh(new T.TorusGeometry(.21, .06, 12, 28), red), 0, .68, .03, Math.PI / 2 + .1, 0, 0));
+      pg.add(at(mesh(new T.BoxGeometry(.11, .26, .045), red), .13, .52, .2, .1, 0, .25));
+      pg.scale.setScalar(1.6);
+      g.add(HERO(at(pg, K, .3, -.04, 0, -1.2, 0)));
+      return G;
     },
     potion() {   // まぜまぜポーション (2026-12-20): a short oak shelf board with two corked bottles already sorted (one colour each), a mixed
       // bottle of three layers, and a big round-bellied potion bottle tipping over them, its top colour pouring in a thin stream
@@ -3093,7 +3134,7 @@
   };
 
   // post-process: pieces onto the thick base; scenes without a board get a square plinth
-  const PLINTH = { vanished: [0x2b3142, 3.9], blackhole: [0x3a2d6e, 3.9], neonmirror: [0x3a1d50, 3.9], random: [0x9a7cff, 3.9], connect4: [0x1f5ed9, 5.2], mancala: [0xb37540, 4.6], sudoku: [0xf4efe6, 3.9], speedsudoku: [0xfff0e2, 3.9], gallery: [0x3b2a22, 3.9], hotaru: [0x4a3322, 3.9], mathcross: [0xf4ecdc, 3.9], samegame: [0xf2eadb, 3.9], jailbreak: [0x3a3f4a, 3.9], hitofude: [0x1b5a44, 3.9], slither: [0xeef1ee, 3.9], mines: [0x8a6440, 3.9], nobiru: [0x41618f, 3.9], hashi: [0xf4e3b8, 3.9], sumcross: [0xf2e4cc, 3.9], quilt: [0xead7bd, 3.9], zeroone: [0x283b3e, 3.9], pearl: [0xf1ddd5, 3.9], potion: [0xeadcf2, 3.9], solitaire: [0x22704a, 3.9], poker: [0x1f1f24, 3.9], baccarat: [0x3d0f1a, 3.9], guandan: [0x7a1620, 3.9], bridge: [0x3b2266, 3.9], hanafuda: [0x17435a, 3.9], hearts: [0x10295f, 3.9], liarsdice: [0x5a3420, 3.9], blackjack: [0x0b3a3a, 3.9] };
+  const PLINTH = { vanished: [0x2b3142, 3.9], blackhole: [0x3a2d6e, 3.9], neonmirror: [0x3a1d50, 3.9], random: [0x9a7cff, 3.9], connect4: [0x1f5ed9, 5.2], mancala: [0xb37540, 4.6], sudoku: [0xf4efe6, 3.9], speedsudoku: [0xfff0e2, 3.9], gallery: [0x3b2a22, 3.9], hotaru: [0x4a3322, 3.9], mathcross: [0xf4ecdc, 3.9], samegame: [0xf2eadb, 3.9], jailbreak: [0x3a3f4a, 3.9], hitofude: [0x1b5a44, 3.9], slither: [0xeef1ee, 3.9], mines: [0x8a6440, 3.9], nobiru: [0x41618f, 3.9], hashi: [0xf4e3b8, 3.9], sumcross: [0xf2e4cc, 3.9], quilt: [0xead7bd, 3.9], zeroone: [0x283b3e, 3.9], pearl: [0xf1ddd5, 3.9], potion: [0xeadcf2, 3.9], floe: [0x5a3a22, 3.9], solitaire: [0x22704a, 3.9], poker: [0x1f1f24, 3.9], baccarat: [0x3d0f1a, 3.9], guandan: [0x7a1620, 3.9], bridge: [0x3b2266, 3.9], hanafuda: [0x17435a, 3.9], hearts: [0x10295f, 3.9], liarsdice: [0x5a3420, 3.9], blackjack: [0x0b3a3a, 3.9] };
   const FIX = {};
   Object.keys(ICONS).forEach(id => {
     FIX[id] = () => {

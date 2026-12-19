@@ -1673,6 +1673,47 @@
       const rope = mesh(share(new TT.TorusGeometry(.32, .05, 6, 20)), M({ color: 0xd9c39a, roughness: .9, bump: false }), half + 1.05, .05, -.5); rope.rotation.x = Math.PI / 2; g.add(rope);
       return g;
     },
+    floe() {   // ペンギンすべり (2026-12-20, the simple showcase, like its icon in icons3d.js): a 6×6 frozen pond in a snowbank on a wooden
+      // tray — glossy ice cells in two blues, grey rocks, holes of dark water (two already plugged by a sunk crate's planks), fish crates
+      // on the ice, and the penguin in its red scarf beside the next one to shove; a spare crate and a fish on the table. (~5k triangles:
+      // the cells one shared rounded block, the penguin low spheres)
+      const TT = T(), g = new TT.Group();
+      let sd = 41; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+      const N = 6, U = 1.05, half = N * U / 2, B = ['#..B.o', '..#...', 'o.B..H', '...#..', '.H..B.', 'P...#o'];
+      const trayM = M({ color: 0x7a4a28, roughness: .6, bump: false }), snowM = M({ color: 0xeef5fa, roughness: .8, bump: false });
+      const iceM = [M({ color: 0x8ccbe8, roughness: .12, clearcoat: .6, clearcoatRoughness: .1, bump: false }), M({ color: 0x9fd6ee, roughness: .12, clearcoat: .6, clearcoatRoughness: .1, bump: false })];
+      const waterM = M({ color: 0x174d6e, roughness: .06, clearcoat: 1, bump: false }), rimM = M({ color: 0xd6e8f2, roughness: .5, bump: false });
+      const rockM = M({ color: 0x8d97a0, roughness: .8, bump: false }), woodM = M({ color: 0xc98a4e, roughness: .6, bump: false }), woodD = M({ color: 0x8e5a2b, roughness: .7, bump: false });
+      g.add(mesh(RT(N * U + 1, .3, N * U + 1, .2, 2, 3), trayM, 0, .15, 0));
+      g.add(mesh(RT(N * U + .6, .16, N * U + .6, .18, 2, 2), snowM, 0, .38, 0));
+      const tileG = share(RT(U - .05, .1, U - .05, .06, 2, 2)), rimG = share(RT(U - .04, .05, U - .04, .1, 2, 2)), waterG = share(RT(U - .26, .055, U - .26, .08, 2, 2));
+      const rockG = share(new TT.DodecahedronGeometry(.36, 0)), plankG = share(RT(.66, .05, .2, .03, 1, 1));
+      const crateG = share(RT(.72, .56, .72, .06, 2, 2)), bandG = share(new TT.BoxGeometry(.74, .07, .07)), bandG2 = share(new TT.BoxGeometry(.07, .07, .74));
+      const top = .46 + .1;
+      const crate = (x, y, z, ry) => { const c = new TT.Group(); c.add(mesh(crateG, woodM, 0, .28, 0));
+        [-1, 1].forEach(k => { c.add(mesh(bandG, woodD, 0, .28 + k * .15, .36)); c.add(mesh(bandG2, woodD, .36, .28 + k * .15, 0)); });
+        c.position.set(x, y, z); c.rotation.y = ry; return c; };
+      B.forEach((row, i) => [...row].forEach((ch, j) => { const x = -half + (j + .5) * U, z = -half + (i + .5) * U;
+        if (ch === 'o' || ch === 'H') { g.add(mesh(rimG, rimM, x, .46 + .025, z)); g.add(mesh(waterG, waterM, x, .46 + .03, z));
+          if (ch === 'H') [-1, 0, 1].forEach(k => g.add(mesh(plankG, k ? woodM : woodD, x, .46 + .075, z + k * .22)));
+          return; }
+        g.add(mesh(tileG, iceM[(i + j) % 2], x, .46 + .05, z));
+        if (ch === '#') { const r = mesh(rockG, rockM, x, top + .2, z); r.scale.set(1.05, .7, .95); r.rotation.set(rnd(), rnd() * 6, 0); g.add(r); }
+        else if (ch === 'B') g.add(crate(x, top, z, (rnd() - .5) * .2));
+        else if (ch === 'P') { const pg = new TT.Group(), S = share(new TT.SphereGeometry(1, 14, 10));
+          const blk = M({ color: 0x22262e, roughness: .35, bump: false }), wht = M({ color: 0xfbfbf8, roughness: .45, bump: false }), org = M({ color: 0xf0a030, roughness: .45, bump: false }), red = M({ color: 0xe0533d, roughness: .55, bump: false });
+          const sp = (m, px, py, pz, sx, sy, sz) => { const o = mesh(S, m, px, py, pz); o.scale.set(sx, sy, sz); pg.add(o); return o; };
+          sp(blk, 0, .42, 0, .34, .42, .32); sp(wht, 0, .38, .16, .26, .31, .17); sp(blk, 0, .86, .02, .25, .25, .25); sp(wht, 0, .84, .14, .22, .17, .12);
+          [-1, 1].forEach(k => { sp(blk, k * .08, .9, .245, .042, .042, .042); sp(org, k * .13, .03, .12, .12, .04, .15); const w = sp(blk, k * .34, .5, .06, .05, .16, .1); w.rotation.z = k * -.7; });
+          const bk = mesh(share(new TT.ConeGeometry(.06, .15, 10)), org, 0, .82, .3); bk.rotation.x = Math.PI / 2; pg.add(bk);
+          const sc = mesh(share(new TT.TorusGeometry(.21, .06, 8, 20)), red, 0, .68, .03); sc.rotation.x = Math.PI / 2 + .1; pg.add(sc);
+          pg.position.set(x, top, z); pg.rotation.y = -.9; pg.scale.setScalar(1.5); g.add(pg); } }));
+      // the spare crate and a little fish on the table, in front
+      g.add(crate(half + 1.15, 0, 1.1, .6));
+      const fish = new TT.Group(), fM = M({ color: 0x9fb4c4, roughness: .3, bump: false }), bodyF = mesh(share(new TT.SphereGeometry(.22, 12, 8)), fM); bodyF.scale.set(1.5, .5, .6); fish.add(bodyF);
+      const tail = mesh(share(new TT.ConeGeometry(.14, .2, 3)), fM, -.38, 0, 0); tail.rotation.z = Math.PI / 2; fish.add(tail); fish.position.set(half + 1.05, .1, -.4); fish.rotation.y = .5; g.add(fish);
+      return g;
+    },
     potion() {   // まぜまぜポーション (2026-12-20, the simple showcase, like its icon in icons3d.js): an oak apothecary tray holding five glass
       // bottles in a row — three already sorted and corked (ruby, honey gold, sky blue: four layers of one colour), one still mixed
       // (sage, violet, sage) and one empty — with a spare cork and two spilt drops on the table beside it. (~4k triangles: lathed
