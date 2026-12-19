@@ -92,11 +92,28 @@ HdmaSwap:
   sta $4350
   lda #<WH0
   sta $4351
-  lda hd6_show                ; channel 6: the flashlight's colour, or BG2's scroll (a stage card's caption, the tally)
+  lda f:dk_wo                 ; (the dark's sprite window over: the play's back, not over the story's)
+  beq :+
+  lda #0
+  sta f:dk_wo
+  lda f:st_on
+  bne :+
+  lda #$2F
+  sta WOBJSEL
+: lda hd6_show                ; channel 6: the flashlight's colour, or BG2's scroll (a stage card's caption, the tally)
   bne :+
   jmp @c6
 : cmp #3
   bne :+
+  lda #$2B                    ; (3: a dark stage: sprites hidden inside window 2 (beam.s DkWin: the far ghosts, the
+  sta WOBJSEL                 ; HUD's lines but their own) less window 1 (the holes; the lives, the ticket), from
+  sta f:dk_wo                 ; its own table
+  A16
+  lda hd_show
+  clc
+  adc #.loword(hd_win2)+$200   ; (beam.s DK_W2)
+  sta $4372
+  A8
   lda #$03                    ; (3: a dark stage's colour math per line, CGADSUB ×2 and COLDATA ×2: beam.s DarkFix)
   sta $4360
   lda #<CGADSUB

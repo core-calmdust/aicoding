@@ -1573,6 +1573,8 @@ GlyphAt:
 ; EnBack (after the face: behind it): the dangler's thread, the comet's trail, the balloon, the portrait
 EnBack:
   AI16
+  lda oam_n                  ; (where its face ends: beam.s DkNote leaves the dangler's thread out of its box)
+  sta f:dk_ob
   lda g_k,x
   sta bqk
   txa

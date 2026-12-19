@@ -468,6 +468,20 @@ the card's length + 19 frames (+60 after a miss), as the browser's 130 + E.
   (a disc r 2 of index 3, a glint of 6) is 'p' / '7' there; pack.js throws if the cart's palette stops matching.
 - The attic's lightning (game.js atticFlash, frame % 420) thins the dark per frame (DK_FLASH, words of CGADSUB | COLDATA):
   atticFlash 3 (black at 0.1) no math, 2 (0.35) DK_G taken off unhalved ($B7), 1 (0.6) halved only.
+- The far ghosts sink into the dark (こあ 2026-12-19「暗いステージ：遠くの敵は見えないくらい暗く、そこそこ近くなるにつれて
+  今くらい見えるようにしたい」; the browser's DARK.far fades each ghost's glow hole from 88 to 144 px). Here window 2
+  hides sprites: on a dark stage's play WOBJSEL is $2B (hdma.s HdmaSwap), the OBJ window = window 2 and not window 1,
+  so the holes (the cone, the disc round the cart, on the HUD's lines the lives and the ticket) always show. Channel 7
+  points at the dark's own window 2 table (hd_win2 + DK_W2 in each set). GhostDraw: DkBegin; DkFar per ghost (not drawn
+  at all when unlit, not caught, not the peeker and its middle 168 px or more from the light's middle, 14 px up from the
+  cart's; from 72 px it asks for a box); DkNote takes the box of its OAM entries (the dangler's thread left out,
+  dk_ob from EnBack; boxes 8 px / 4 lines apart on the same side of the cart merged); DkWin (BossDraw's start) writes
+  the table: a box 137 px or more away hidden whole, nearer by its nearest point's distance on the lines dy & 3 of the
+  light (radii 88, 120, 104, 136: from 88 px 3 lines in 4 shown, 104 2, 120 1, 136 none) as a repeat block. The
+  attic's lightning (DkGrey not DK_N: dk_fl) hides none. Lamps, items, pops, sparks, Stella are never in a box.
+  Cost: DkWin's rim used to be each line's own distance (DKW), too slow on stage 15's busiest stretch; the box at
+  one distance and DarkFix's band merge (absolute,Y in bank $7E, the empty cone lines first) cut it back: the stage 15
+  run (NODIE, 2400 frames, tools: LakeSnes per-PC profile) 37 → 44 lost frames, stage 6 39 → 40.
 - The pause keeps it darker than the rest: (colour − DK_PS 18) / 2 over the whole screen (CGADSUB $FF).
 - Cost (#6950): the stage 15 run (NODIE, 2400 frames) 2 → 6 late frames, stage 6 1 → 2. The per-line math changed
   only what the colour table holds (4 entries for 3) and LampDraw a few cycles a lamp.

@@ -50,6 +50,15 @@ mr_cg = $7FDE56              ; the play's CGWSEL / CGADSUB (beam.s MathRegs: the
 mr_ad = $7FDE57
 dk_rp = $7FDE58              ; (beam.s DarkFix: the entry is a repeat one)
 dk_sw = $7FDE5A              ; (beam.s DkSwap: this frame's tables are a dark stage's)
+DKO = $7FE600                ; (beam.s DkNote / DkWin: the far ghosts sunk in the dark; bank $7F, free in play)
+dk_o0 = DKO                  ; the OAM entry the ghost's pieces start at (DkFar, when it wants a box)
+dk_nb = DKO+2                ; the boxes noted this frame (× 8 bytes)
+dk_wo = DKO+4                ; (hdma.s) WOBJSEL is the dark's ($2B) this frame
+dk_nd = DKO+6                ; (DkFar → DkNote) this ghost's sprites want a box: drawn, unlit, its middle 72 px or more
+                             ; from the light's
+dk_fl = DKO+8                ; (DkBegin) the attic's lightning this frame: no ghost sunk (all of them seen, as in its flash)
+dk_ob = DKO+14               ; (enemy.s EnBack) the OAM entry its extras start at
+dk_bx = DKO+16               ; the boxes: left, right, top, bottom (screen px, lines 16 … 214)
 DK_G = 12                     ; (beam.s: a dark stage's dark, of 31, taken off before the halving (DK_AD); pause.s)
 DK_AD = $F7                  ; (beam.s: a dark stage's CGADSUB: subtract, half, OBJ 4-7, BG1-3, the backdrop)
 DK_PS = 18                   ; (pause.s: a dark stage's pause, the whole screen: this taken off, halved)

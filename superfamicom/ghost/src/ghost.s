@@ -1320,6 +1320,7 @@ GhostDraw:
   stz rs_n
   stz rs_up
   jsl EnDrawBegin            ; (and the hazards, in front)
+  jsl DkBegin                ; (a dark stage: the far ghosts' boxes, beam.s)
   ldx #0
 @g: lda g_st,x
   bne :+
@@ -1341,7 +1342,12 @@ GhostDraw:
   clc
   adc #OBJ_TOP
   sta spr_y
-  lda g_k,x                  ; (enemy.s: the ones not seen as themselves)
+  lda f:dk_sw
+  beq :+
+  jsl DkFar                  ; (a dark stage: one all out of the light is not drawn, beam.s)
+  bcc :+
+  jmp @next
+: lda g_k,x                  ; (enemy.s: the ones not seen as themselves)
   cmp #GK_PEEK
   bcc :+
   jsl EnPre
@@ -1427,7 +1433,10 @@ GhostDraw:
   beq @next
   jsl EnBack
 @next:
-  inx
+  lda f:dk_nd
+  beq :+
+  jsl DkNote                 ; (a dark stage: a far ghost's box, to sink it in the dark: beam.s)
+:   inx
   inx
   cpx #MAXG*2
   beq :+

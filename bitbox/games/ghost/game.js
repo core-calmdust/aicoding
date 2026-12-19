@@ -93,7 +93,7 @@ const JA = {
 // the dark stages (o.dark: 6 TUNNEL OF TERROR, 15 THE ATTIC): how black the dark is (lv by the attic's lightning level 0..3)
 // and a faint wide spill of light round the cart (radius, strength), so the far dark is deeper than the cart's
 // surroundings (こあ 2026-12-18「暗いステージ：もっと暗くできないか」: 0.86 → 0.95, the spill added)
-const DARK = { lv: [0.95, 0.66, 0.4, 0.12], near: [84, 0.12], win: 0.7, shaft: [[0, 0.24], [5, 0.12]] };   // win/shaft: the attic's round windows and their moonlight (was 0.8, 0.3/0.15)
+const DARK = { lv: [0.95, 0.66, 0.4, 0.12], near: [84, 0.12], far: [88, 144], win: 0.7, shaft: [[0, 0.24], [5, 0.12]] };   // win/shaft: the attic's round windows and their moonlight (was 0.8, 0.3/0.15)
 const NWF = {
   splash: ['SPLASHY', 'LEAPS OUT OF THE LAKE.', 'WATCH FOR THE RIPPLES!', 'x'],
   cog: ['ROLLING COGS', 'THEY ROLL DOWN THE RAIL.', 'JUMP THEM OR LIGHT THEM!', 'n'],
@@ -2702,7 +2702,13 @@ const G = {
     if (this.beamOn()) { const bf = this.beamField(); d.globalAlpha = 1; if (bf.w && bf.h) d.drawImage(this._hc[0], bf.x, bf.y, bf.w, bf.h, bf.x, bf.y, bf.w, bf.h); }
     for (const gp of L.gaps) { const x = gp.x - 6 - cx; if (x < -40 || x > SW + 40) continue; const rb = Ph.railBelow(L, gp.x - 6, -999); if (rb && S.frame % 32 < 16) hole(x + 1, rb.y - cy - 24, 16, 0.7); }
     L.cps.forEach(x0 => { const x = x0 - cx; if (x < -40 || x > SW + 40) return; const rb = Ph.railBelow(L, x0, -999); if (rb) { hole(x + 1, rb.y - cy - 34, 24, 0.75); hole(x + 1, rb.y - cy - 34, 14, 0.9); } });
-    for (const gh of S.gh) if (gh.k !== 'peek') hole(gh.x - cx, gh.y - cy, 9, 0.45); else if (gh.t % 24 < 4) hole(gh.x - cx, gh.y - cy, 9, 0.7); else if ((gh.t >> 2) & 1) hole(gh.x - cx, gh.y - cy - 1, 4, 0.8);
+    // a ghost's glow hole fades with its distance from the cart's light (こあ 2026-12-19「遠くの敵は見えないくらい暗く、そこそこ
+    // 近くなるにつれて今くらい見えるように」): whole within DARK.far[0] px, none from DARK.far[1] (lit or caught: whole); the
+    // peeker's eye glint stays at any distance, so it can still be found
+    for (const gh of S.gh) {
+      const dd = Math.hypot(gh.x - C.x, gh.y - C.y + 14), u = Math.min(1, Math.max(0, (DARK.far[1] - dd) / (DARK.far[1] - DARK.far[0]))), k = gh.lit || gh.st === 'caught' ? 1 : u * u * (3 - 2 * u);
+      if (gh.k !== 'peek') { if (k > 0) hole(gh.x - cx, gh.y - cy, 9, 0.45 * k); } else if (gh.t % 24 < 4) { if (k > 0) hole(gh.x - cx, gh.y - cy, 9, 0.7 * k); } else if ((gh.t >> 2) & 1) hole(gh.x - cx, gh.y - cy - 1, 4, 0.8);
+    }
     for (const b of S.shots) hole(b.x - cx, b.y - cy, 6, 0.6);
     L.items.forEach((it, i) => { if (!S.got[i] && it.k === 'bat') hole(it.x - cx, it.y - cy, 8, 0.6); });
     d.globalAlpha = 1; d.globalCompositeOperation = 'source-over'; d.imageSmoothingEnabled = false;

@@ -4243,6 +4243,7 @@ Bit1:
 ; BossDraw (after the world's sprites: behind them all): its shots, the bar, the boss
 BossDraw:
   AI16
+  jsl DkWin                  ; (a dark stage: window 2 over the far ghosts, beam.s; after GhostDraw)
   lda bo_k
   bne :+
 @r: rtl
