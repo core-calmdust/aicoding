@@ -163,7 +163,7 @@ class Mixer {
     const st = h('div', 'mxc mxmst'), nm = h('b', 'mxn', 'L · R'), body = h('div', 'mxb'), mL = h('i', 'mxm'), mR = h('i', 'mxm');
     const fd = h('div', 'mxf'), knob = h('i', 'mxk'), num = h('em', 'mxv'), pkb = h('div', 'mxpk'), clip = h('i', 'mxcl', 'CLIP'), pkn = h('b', '', '−∞');
     pkb.append(clip, pkn); pkb.title = T('masterPkH');
-    fd.append(h('i', 'mxt'), h('i', 'mxu'), knob); body.append(mL, fd, mR); if (window.MFXUI) { st.append(window.MFXUI.slots()); this.fxSlots = window.MFXUI.slotsUpd; } st.append(pkb, body, num, nm);
+    fd.append(h('i', 'mxt'), h('i', 'mxu'), knob); body.append(mL, fd, mR); st.append(this.outSlot()); if (window.MFXUI) { st.append(window.MFXUI.slots()); this.fxSlots = window.MFXUI.slotsUpd; } st.append(pkb, body, num, nm);
     st.title = T('masterH'); num.title = T('mixReset'); row.append(st);
     nm.title = T('busTrkShow'); nm.style.cursor = 'pointer'; nm.onclick = () => A.busSet(CS.BUS_M, !A.busShown(CS.BUS_M));
     const MX = CS.MASTER_MAX, toYm = v => (v <= 100 ? v / 100 * (2 / 3) : 2 / 3 + (v - 100) / (MX - 100) / 3), fromYm = y => (y <= 2 / 3 ? y / (2 / 3) * 100 : 100 + (y - 2 / 3) * 3 * (MX - 100));
@@ -185,6 +185,29 @@ class Mixer {
     pkb.onclick = () => this.peakReset();
     this.peakShow();
     return grp;
+  }
+  /* [12-19 こあ「出力はマスターでかかる DAC みたいなもの、マスター向けのプラグインに、デフォルトはフラット」] the master's
+     fixed OUTPUT slot, as the buses' DAC slots: the machine's line out (render.js STAGES: its high-pass, low-pass) on the
+     whole mix, off (flat) by default. The dot switches it, a click or a right-click lists the hardware's stages. */
+  outSlot() {
+    const A = this.app, b = h('button', 'mxfs mxdac mxout'), led = h('i', 'l'), nm = h('em', '', '');
+    b.append(led, h('span', '', 'OUT'), nm); b.title = T('outSlotH'); b.style.setProperty('--fc', '#5ee0c0');
+    const st = () => CS.HW[CS.hwOf(A.P)].stages.filter(k => k !== 'flat'), on = () => !!(A.P.out && A.P.out.on), k = () => { const o = A.P.out, L = st(); return o && L.indexOf(o.k) >= 0 ? o.k : L[0]; };
+    const name = x => { const t = T('st_' + x); return t === 'st_' + x ? x.toUpperCase() : t; };
+    b.upd = () => { b.classList.toggle('ins', true); b.classList.toggle('on', on()); nm.textContent = on() ? name(k()) : 'FLAT'; b.title = T('outSlotH') + '\n' + (on() ? name(k()) : T('st_flat')); };
+    const P = window.Plugs, hit = P && P.ledZone ? P.ledZone(b) : () => false;
+    const menu = () => {
+      const m = h('div', 'pwmenu'); m.style.setProperty('--pa', '#5ee0c0');
+      const it = (lab, fn, cls) => { const x = h('button', cls || '', ''); x.textContent = lab; x.onclick = () => { m.remove(); fn(); }; m.append(x); return x; };
+      it(T('st_flat'), () => A.setOut(o => { o.on = false; }), !on() ? 'on' : '');
+      m.append(h('hr'));
+      for (const x of st()) it(name(x), () => A.setOut(o => { o.on = true; o.k = x; }), on() && k() === x ? 'on' : '');
+      if (P && P.menu) P.menu(m, b); else { document.body.append(m); }
+    };
+    b.onclick = e => { if (hit(e)) { A.setOut(o => { o.on = !o.on; o.k = k(); }); return; } menu(); };
+    b.oncontextmenu = e => { e.preventDefault(); menu(); };
+    this.outUpd = () => { if (b.isConnected) b.upd(); };
+    b.upd(); return b;
   }
   /* stereo hardware: the panner, a knob for where the channel sounds (-100 left … 100 right). The GB's NR51 has
      left, both and right only, so there it clicks to those three. Drag up / right for the right (Ctrl: finer), the

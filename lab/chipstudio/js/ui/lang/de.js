@@ -959,6 +959,7 @@ T.add('de', {
 "instUsedH": "Im Song verwendet",
 "instNoHit": "Kein passendes Instrument",
 "instHear": "Klicken zum Anhören",
+"outSlotH": "Ausgangsstufe: der Line-Out des Geräts (Hoch- und Tiefpass) auf dem ganzen Mix. Standard: linear. Der Punkt schaltet, ein Klick wählt das Gerät",
 "fz": "Schriftgröße",
 "fzL": ["Klein", "Kleiner", "Mittel", "Größer", "Groß"],
 "inspRegN": "{n} Regionen",

@@ -959,6 +959,7 @@ T.add('id', {
 "instUsedH": "Dipakai di lagu",
 "instNoHit": "Tidak ada instrumen yang cocok",
 "instHear": "Klik untuk mendengar",
+"outSlotH": "Tahap keluaran: line out mesin (high-pass, low-pass) pada seluruh mix. Datar secara bawaan. Titik untuk menyalakan, klik untuk memilih mesin",
 "fz": "Ukuran teks",
 "fzL": ["Kecil", "Lebih kecil", "Sedang", "Lebih besar", "Besar"],
 "inspRegN": "{n} region",

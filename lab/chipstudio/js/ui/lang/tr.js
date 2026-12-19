@@ -959,6 +959,7 @@ T.add('tr', {
 "instUsedH": "Şarkıda kullanılıyor",
 "instNoHit": "Eşleşen enstrüman yok",
 "instHear": "Dinlemek için tıklayın",
+"outSlotH": "Çıkış katı: makinenin hat çıkışı (yüksek ve alçak geçiren) tüm miks üzerinde. Varsayılan düz. Nokta açar/kapatır, tıklama makineyi seçer",
 "fz": "Yazı boyutu",
 "fzL": ["Küçük", "Daha küçük", "Orta", "Daha büyük", "Büyük"],
 "inspRegN": "{n} bölge",
