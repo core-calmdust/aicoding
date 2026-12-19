@@ -285,11 +285,11 @@ const Plugs = {
   /* a workflow: every step at once, side by side in the signal's order (numbered, an arrow between them), each with a
      live summary of its settings. steps: [{ id, label, sum() → text, body, wide }]; el.extra: a bar above them (shown
      when it holds something visible) */
-  flow(key, steps) {
+  flow(key, steps, n0) {   // (n0: the first step's number less one, for a second page of steps; or the steps' own marks)
     const el = h('div', 'pflow'), row = h('div', 'pflowr'); el.extra = h('div', 'pflowx'); el.append(el.extra, row);
     const sums = steps.map((s, i) => {
-      const st = h('div', 'pstep' + (s.wide ? ' wide' : '')), hd = h('div', 'psteph'), sm = h('small', '', '');
-      hd.append(h('i', '', String(i + 1)), h('b', '', s.label), sm); s.body.classList.add('pstepb'); st.append(hd, s.body); row.append(st); return sm;
+      const st = h('div', 'pstep' + (s.wide ? ' wide' : '')), hd = h('div', 'psteph'), sm = h('small', '', ''); if (s.fx) st.style.flex = s.fx + ' 1 0';
+      hd.append(h('i', '', Array.isArray(n0) ? n0[i] : String(i + 1 + (n0 || 0))), h('b', '', s.label), sm); s.body.classList.add('pstepb'); st.append(hd, s.body); row.append(st); return sm;
     });
     el.upd = () => steps.forEach((s, i) => { const t = s.sum ? s.sum() : ''; if (sums[i].textContent !== t) sums[i].textContent = t; });
     el.upd(); return el;
