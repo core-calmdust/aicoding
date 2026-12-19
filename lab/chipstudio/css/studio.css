@@ -1668,3 +1668,13 @@ select.spop-on{border-color:color-mix(in srgb,var(--acc,var(--ac)) 60%,transpare
 .dlg h3 .dlgx svg{width:18px;height:18px;stroke-width:2.2}
 .dlg h3 .dlgx:hover{background:rgba(255,110,100,.14);border-color:rgba(255,110,100,.3);color:#ff9d92}
 .dlg h3 .dlgx:focus-visible{outline:0;border-color:var(--ac)}
+/* [12-19 こあ「トラックの折りたたみボタンは一番左側にわかりやすい形でつける」] the chip header's fold: first in the row,
+   a small framed key with its chevron (open: pointing down; folded: pointing right, the key lit in the chip's colour);
+   the bus button (Σ, on hover) moves over the chip mark beside it */
+#tracks .chip .fold{order:-1;margin:0 2px 0 0;width:calc(18px*var(--fz,1));height:calc(18px*var(--fz,1));border-radius:5px;border:1px solid color-mix(in srgb,var(--c) 45%,transparent);background:color-mix(in srgb,var(--c) 10%,#0d1219);box-shadow:inset 0 1px 0 rgba(255,255,255,.06);transition:background .12s,border-color .12s}
+#tracks .chip .fold svg{width:calc(13px*var(--fz,1));height:calc(13px*var(--fz,1));stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+#tracks .chip .fold:hover:not(:disabled){background:color-mix(in srgb,var(--c) 24%,#0d1219);border-color:var(--c)}
+#tracks .chip.fold .fold{background:var(--c);border-color:var(--c);color:#0b0f15}
+#tracks .chip .fold:disabled{border-color:rgba(255,255,255,.1);background:none}
+#tracks .chip .bsb{left:calc(6px + 20px*var(--fz,1) + 6px)}
+#tracks .chip.inu .bsb{left:calc(16px + 20px*var(--fz,1) + 6px)}

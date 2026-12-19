@@ -46,7 +46,7 @@ class Panel {
     const B = this.listBox, P = this.proj(); B.innerHTML = '';
     // only the instruments made for the channel's family (CS.IFAM): a pulse instrument is not offered on the triangle
     const kind = this.app.chan().kind, fam = CS.famOf(kind);
-    const hd = h('div', 'bh'); hd.append(h('b', '', T('insts')));
+    const hd = h('div', 'bh'); hd.append(h('b', '', T('instLibHd')));   // [12-19 こあ「音色じゃなくてライブラリ表記に」]
     if (fam) { const f = h('span', 'ifam', CS.famName(fam)); f.title = T('famHelp'); hd.append(f); }
     const add = h('button', 'ib', '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>'); add.title = T('addInst');
     add.onclick = () => { if (!fam) return; this.app.editProj(() => { P.insts.push(CS.newInst(P, fam, CS.famName(fam) + ' ' + (P.insts.filter(x => x.kind === fam).length + 1))); this.S.inst = P.insts.length - 1; this.S.layer = 0; }); };
@@ -73,7 +73,7 @@ class Panel {
     const q = (this.ifind || '').trim().toLowerCase();
     if (fits.length > 6 || q) {
       const fb = h('label', 'ifind'); fb.innerHTML = '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>';
-      const fi = h('input'); fi.type = 'search'; fi.placeholder = T('instFind'); fi.value = this.ifind || ''; fi.spellcheck = false;
+      const fi = h('input'); fi.type = 'search'; fi.placeholder = T('instLibFind'); fi.value = this.ifind || ''; fi.spellcheck = false;
       fi.oninput = () => { this.ifind = fi.value; const v = fi.value.trim().toLowerCase(); let n = 0; for (const r of B.querySelectorAll('.irow')) { const hit = !v || r.dataset.nm.includes(v); r.hidden = !hit; n += hit; } const e = B.querySelector('.iempty.nohit'); if (e) e.hidden = n > 0; };
       fi.onkeydown = e => { e.stopPropagation(); if (e.key === 'Escape') { fi.value = ''; fi.oninput(); fi.blur(); } };
       fi.onkeyup = fi.onkeypress = e => e.stopPropagation();
@@ -595,8 +595,8 @@ class Panel {
   spcModule(B, L) {
     if (!L.spc || L.spc === CS.SPC_DEF) L.spc = Object.assign({}, CS.SPC_DEF); else Object.assign(L.spc, CS.spcNorm(L.spc));
     const S = L.spc, lib = CS.pcmOf(this.app.proj()), hx = k => k.toString(16).toUpperCase().padStart(2, '0');
-    const lb = h('button', 'tb sm', T('spcLib')); lb.title = T('spcLibH'); lb.onclick = () => { this.smpOpen = true; this.samples.sel = Math.min(S.smp, Math.max(0, lib.length - 1)); this.refresh(); };
-    const m = this.mod(B, T('spcSmp'), [lb], T('spcH'));
+    const lb = this.smpBtns(S, lib);
+    const m = this.mod(B, T('spcSmp'), lb, T('spcH'));
     const r0 = h('div', 'krow'), sel = h('select', 'spsel'); sel.title = T(S.kit ? 'spcKitBase' : 'spcSmp');
     lib.forEach((e, k) => { const o = h('option', '', hx(k) + '  ' + (e.name || 'pcm' + k) + (e.loop != null && e.loop >= 0 ? '  ⟲' : '')); o.value = k; sel.append(o); });
     if (!lib.length) { const o = h('option', '', T('pcmNone')); o.value = 0; sel.append(o); }
@@ -638,8 +638,8 @@ class Panel {
     if (!L.spc || L.spc === CS.SPC_DEF) L.spc = Object.assign({}, CS.SPC_DEF); else Object.assign(L.spc, CS.spcNorm(L.spc));
     if (!L.psx || L.psx === CS.PSX_DEF) L.psx = Object.assign({}, CS.PSX_DEF); else Object.assign(L.psx, CS.psxNorm(L.psx));
     const S = L.spc, P = L.psx, lib = CS.pcmOf(this.app.proj()), hx = k => k.toString(16).toUpperCase().padStart(2, '0');
-    const lb = h('button', 'tb sm', T('spcLib')); lb.title = T('spcLibH'); lb.onclick = () => { this.smpOpen = true; this.samples.sel = Math.min(S.smp, Math.max(0, lib.length - 1)); this.refresh(); };
-    const m = this.mod(B, T('spcSmp'), [lb], T('psxH'));
+    const lb = this.smpBtns(S, lib);
+    const m = this.mod(B, T('spcSmp'), lb, T('psxH'));
     const r0 = h('div', 'krow'), sel = h('select', 'spsel'); sel.title = T(S.kit ? 'spcKitBase' : 'spcSmp');
     lib.forEach((e, k) => { const o = h('option', '', hx(k) + '  ' + (e.name || 'pcm' + k) + (e.loop != null && e.loop >= 0 ? '  ⟲' : '')); o.value = k; sel.append(o); });
     if (!lib.length) { const o = h('option', '', T('pcmNone')); o.value = 0; sel.append(o); }
@@ -699,8 +699,8 @@ class Panel {
   paulaModule(B, L) {
     if (!L.spc || L.spc === CS.SPC_DEF) L.spc = Object.assign({}, CS.SPC_DEF); else Object.assign(L.spc, CS.spcNorm(L.spc));
     const S = L.spc, lib = CS.pcmOf(this.app.proj()), hx = k => k.toString(16).toUpperCase().padStart(2, '0');
-    const lb = h('button', 'tb sm', T('spcLib')); lb.title = T('spcLibH'); lb.onclick = () => { this.smpOpen = true; this.samples.sel = Math.min(S.smp, Math.max(0, lib.length - 1)); this.refresh(); };
-    const m = this.mod(B, T('spcSmp'), [lb], T('amgH'));
+    const lb = this.smpBtns(S, lib);
+    const m = this.mod(B, T('spcSmp'), lb, T('amgH'));
     const r0 = h('div', 'krow'), sel = h('select', 'spsel'); sel.title = T(S.kit ? 'spcKitBase' : 'spcSmp');
     lib.forEach((e, k) => { const o = h('option', '', hx(k) + '  ' + (e.name || 'pcm' + k) + (e.loop != null && e.loop >= 0 ? '  ⟲' : '')); o.value = k; sel.append(o); });
     if (!lib.length) { const o = h('option', '', T('pcmNone')); o.value = 0; sel.append(o); }
@@ -1074,7 +1074,16 @@ class Panel {
     B.append(acts);
   }
   // the DPCM channel plays samples, not instruments: its panel is the sample list
-  dpcmView() { const k = this.app.chan().kind, sk = k === 'brr' || k === 'paula' || k === 'vag', on = k === 'dpcm' || (sk && !!this.smpOpen); if (!sk) this.smpOpen = false; this.listBox.hidden = on; this.edBox.hidden = on; this.smpBox.hidden = !on; if (on) this.samples.render(); return on; }
+  /* the sample module's head (the S-DSP, the SPU, Paula): [12-19 こあ] ▶ plays the sample (at its root, a kit's first),
+     サンプル… opens the SAMPLER window on it (sampler.js) */
+  smpBtns(S, lib) {
+    const k = () => Math.min(S.smp, Math.max(0, lib.length - 1)), kind = this.app.chan().kind;
+    const ap = h('button', 'tb sm ico smpaud', '<svg viewBox="0 0 24 24"><path d="M7 5l12 7-12 7z"/></svg>'); ap.title = T('smpAud'); ap.disabled = !lib.length;
+    ap.onclick = () => this.samples.audition(k());
+    const lb = h('button', 'tb sm', T('spcLib')); lb.title = T('spcLibH'); lb.onclick = () => window.StudioSampler.open(this.app, kind, k());
+    return [ap, lb];
+  }
+  dpcmView() { const k = this.app.chan().kind, on = k === 'dpcm'; this.listBox.hidden = on; this.edBox.hidden = on; this.smpBox.hidden = !on; if (on) this.samples.render(); return on; }
   refresh(what) {
     if (this.dpcmView() && !what) { this.renderFx(); this.renderNote(); return; }
     if (!what || what.includes('list')) this.renderList();

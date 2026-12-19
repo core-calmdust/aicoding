@@ -42,7 +42,7 @@ class App {
     try { this.S.mixWheel = localStorage.getItem('chipstudio-mixwheel') === '1'; } catch (e) {}
     this.S.ghostA = 0.16; try { const g = parseFloat(localStorage.getItem('chipstudio-ghostA')); if (g >= 0.04 && g <= 0.6) this.S.ghostA = g; } catch (e) {}
     // [12-18 こあ] show only the picked chip: the tracker's columns and the roll's faint notes (S.sameChip, off by default, kept between visits)
-    try { this.S.sameChip = localStorage.getItem('chipstudio-samechip') === '1'; } catch (e) {}
+    try { this.S.sameChip = localStorage.getItem('chipstudio-samechip') === '1'; this.S.mixSame = localStorage.getItem('chipstudio-mixsame') === '1'; } catch (e) {}   // (the mixer's own switch: S.mixSame)
     this.trk = new window.StudioTracker(this, $('#trk')); this.mix = new CS.Mixer(this);
     // files dropped anywhere on the page (dropFile picks the importer by the file's kind)
     const hasFiles = e => e.dataTransfer && [...(e.dataTransfer.types || [])].includes('Files');
@@ -927,7 +927,7 @@ class App {
     $('#btnPlay').onclick = () => this.toggle();
     $('#btnHome').onclick = () => { this.S.pos = 0; if (this.playing) this.play(0); this.roll.sx = 0; this.roll.dirty = true; this.ui(); };
     $('#btnFollow').onclick = () => this.setFollow('r', !S.follow);
-    $('#btnSameChip').onclick = () => this.setSameChip(!S.sameChip);
+    $('#btnSameChip').onclick = () => (S.view === 'mixer' ? this.setMixSame(!S.mixSame) : this.setSameChip(!S.sameChip));
     $('#btnMetro').onclick = () => this.setMetro(!S.metro);
     $('#btnCyc').onclick = () => this.cycToggle();
     { const ci = $('#countSel'); for (const n of [0, 1, 2, 4]) { const o = document.createElement('option'); o.value = n; o.textContent = n ? T('countN', { n }) : T('countNone'); ci.append(o); } ci.value = S.countIn; ci.onchange = () => { this.setMetro(null, +ci.value); ci.blur(); }; }
@@ -1070,6 +1070,8 @@ class App {
   // F3: the lane under the roll steps through the lines this channel has points on (VEL, then each automation with
   // points, in order; a channel with none: VEL and VOL), and the arrangement's tracks show the same line
   // follow the play position: 'r' the roll (and tracker), 'a' the arrangement, each its own (localStorage chipstudio-follow)
+  // the mixer's own "picked chip only" (the same button while the mixer is shown; kept apart from the editors')
+  setMixSame(on) { const S = this.S; S.mixSame = !!on; try { localStorage.setItem('chipstudio-mixsame', on ? '1' : '0'); } catch (e) {} if (S.view === 'mixer' && this.mix) this.mix.build(); this.ui(); this.toast(T('sameChipMix') + ' ' + (on ? 'ON' : 'OFF'), 900); }
   setSameChip(on) { const S = this.S; S.sameChip = !!on; try { localStorage.setItem('chipstudio-samechip', on ? '1' : '0'); } catch (e) {} if (this.trk) { this.trk.B = null; this.trk.blk = null; this.trk.pend = null; this.trk.left = 0; this.trk.syncCh(); this.trk.scrollTo(); } this.roll.dirty = true; this.ui(); this.toast(T('sameChip') + ' ' + (on ? 'ON' : 'OFF'), 900); }
   setFollow(k, on) { const S = this.S; if (k === 'a') S.followA = !!on; else S.follow = !!on; try { localStorage.setItem('chipstudio-follow', JSON.stringify({ r: S.follow, a: S.followA })); } catch (e) {} this.ui(); if (this.arr) this.arr.pickerUI(); this.toast(T(k === 'a' ? 'followA' : 'followR') + ' ' + (on ? 'ON' : 'OFF'), 900); }
   // [12-17 こあ「F3 はフォーカスを当ててる側のウインドウだけ」] with the arrangement focused (onArr) only its tracks' line
@@ -1194,7 +1196,7 @@ class App {
     const S = this.S;
     this.laneUI();
     $('#btnPlay').classList.toggle('on', this.playing);
-    $('#btnFollow').setAttribute('aria-pressed', S.follow); $('#btnSameChip').setAttribute('aria-pressed', !!S.sameChip); $('#btnRec').setAttribute('aria-pressed', this.recArmed); $('#btnRec').classList.toggle('live', this.recording); $('#btnRec').classList.toggle('step', this.stepArmed()); $('#recMode').value = S.recMode; { const ar = $('#autoRecSel'); ar.value = S.autoRec; ar.classList.toggle('arm', S.autoRec !== 'off'); } $('#btnMetro').setAttribute('aria-pressed', S.metro); $('#btnCyc').setAttribute('aria-pressed', !!this.cycF()); $('#countSel').value = S.countIn;
+    $('#btnFollow').setAttribute('aria-pressed', S.follow); { const mx = S.view === 'mixer', b = $('#btnSameChip'), t = T(mx ? 'sameChipMixH' : 'sameChipH'); b.setAttribute('aria-pressed', !!(mx ? S.mixSame : S.sameChip)); if (b.title !== t) { b.title = t; b.setAttribute('aria-label', t); } } $('#btnRec').setAttribute('aria-pressed', this.recArmed); $('#btnRec').classList.toggle('live', this.recording); $('#btnRec').classList.toggle('step', this.stepArmed()); $('#recMode').value = S.recMode; { const ar = $('#autoRecSel'); ar.value = S.autoRec; ar.classList.toggle('arm', S.autoRec !== 'off'); } $('#btnMetro').setAttribute('aria-pressed', S.metro); $('#btnCyc').setAttribute('aria-pressed', !!this.cycF()); $('#countSel').value = S.countIn;
     $('#btnMidi').setAttribute('aria-pressed', !!(this.midi && this.midi.on)); $('#btnMidi').classList.toggle('has', !!(this.midi && this.midi.inputs.length)); $('#btnView').setAttribute('aria-pressed', S.view === 'tracker'); $('#btnMix').setAttribute('aria-pressed', S.view === 'mixer'); $('#btnArr').setAttribute('aria-pressed', !!S.arrOpen); $('#btnSide').setAttribute('aria-pressed', !window.StudioSplit.folded($('#sideSplit'))); this.toolUI();
     $('#btnUndo').disabled = !this.undoS.length; $('#btnRedo').disabled = !this.redoS.length;
     this.posUI();
@@ -1247,15 +1249,15 @@ class App {
     const ec = tr && tr.echo && tr.echo.src ? CS.trackName(song, CS.chan(tr.echo.src) || { id: tr.echo.src, short: tr.echo.src }) : null;
     const own = tr && tr.name, esc = x => String(x).replace(/[<&]/g, q => (q === '<' ? '&lt;' : '&amp;'));
     const nm = h('span', 'tn' + (own ? ' own' : '')); nm.innerHTML = `<b><i class="kg" data-k="${CS.glyphOf(c.kind)}"></i>${esc(own || c.short)}</b><small>${ec ? '<i class="ec">ECHO ← ' + ec + '</i>' : (own ? c.short + ' · ' : '') + CS.kindLabel(c)}</small>`;
-    nm.title = (own ? own + ' (' + c.short + ')\n' : '') + T('trkRename'); nm.ondblclick = e => { e.stopPropagation(); this.renameTrack(c, nm); };
-    const cnt = h('em', 'tc', n && !ec ? String(n) : '');
+    // [12-19 こあ「ノート数はここに表示しなくて良い（ゴチャついて見える）」] the count only in the name's tooltip
+    nm.title = (own ? own + ' (' + c.short + ')\n' : '') + (n && !ec ? T('trkCount') + ': ' + n + '\n' : '') + T('trkRename'); nm.ondblclick = e => { e.stopPropagation(); this.renameTrack(c, nm); };
     const m = h('button', 'ms' + (S.mute.has(c.id) ? ' on' : ''), 'M'); m.title = T('mute');
     const so = h('button', 'ms so' + (S.solo.has(c.id) ? ' on' : ''), 'S'); so.title = T('solo');
     m.onclick = e => { e.stopPropagation(); S.mute.has(c.id) ? S.mute.delete(c.id) : S.mute.add(c.id); this.sendMute(); this.refreshTracks(); };
     so.onclick = e => { e.stopPropagation(); if (e.altKey) { const only = S.solo.size === 1 && S.solo.has(c.id); S.solo.clear(); if (!only) S.solo.add(c.id); } else S.solo.has(c.id) ? S.solo.delete(c.id) : S.solo.add(c.id); this.sendMute(); this.refreshTracks(); };
     const mt = h('i', 'mt'); mt.dataset.ch = c.id;
     const osc = h('canvas', 'osc'); osc.dataset.ch = c.id; osc.dataset.kind = c.kind; this.oscWatch(osc);
-    row.append(osc, mt, nm, cnt, m, so, this.mix.mini(c));
+    row.append(osc, mt, nm, m, so, this.mix.mini(c));
     /* [12-17 こあ「オートメーションは各トラックで幅を出した時に表示」] a tall row: its own automation line, picked here;
        the row's foot dragged up or down sets its height (arrange.js) */
     if (this.arr) row.append(this.arr.akButton(c));

@@ -65,7 +65,11 @@ class Mixer {
     const box = h('div', 'mxs');
     let grp = null, chip = null; const multi = CS.isMulti(P); this.buses = {};
     const close = () => { if (grp) grp.row.append(this.busStrip(grp.bk, grp.ids, grp.pn)); };
+    /* [12-19 こあ「選んだ音源だけボタン：ミキサー部でも独立したスイッチに、フォーカスが当たっているトラックの音源セットだけ
+       ミキサーに表示」] S.mixSame: only the strips of the edited channel's chip (its bus; a stacked 2nd chip apart) */
+    const fc = A.chan(), only = S.mixSame && fc ? CS.busKey(fc) : null;
     for (const c of CS.channels(P)) {
+      if (only && CS.busKey(c) !== only) continue;
       const key = c.hw + c.copy + c.chip;
       if (key !== chip) { close(); chip = key; grp = h('div', 'mxg'); grp.style.setProperty('--c', A.chipColor(c.chip)); const hd = h('div', 'mxh', (T('chipName')[c.chip] || c.chip) + (c.copy > 1 ? '\u00B2' : '')); if (multi) hd.title = T('hwName')[c.hw]; grp.append(hd); const row = h('div', 'mxr'); grp.append(row); grp.row = row; grp.bk = CS.busKey(c); grp.ids = []; grp.pn = false; box.append(grp); }
       grp.row.append(this.strip(c)); grp.ids.push(c.id); if (CS.panKind(c) || multi || CS.hwPans(c.hw)) grp.pn = true;
