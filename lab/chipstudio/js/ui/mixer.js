@@ -194,21 +194,22 @@ class Mixer {
      fixed OUTPUT slot, as the buses' DAC slots: the machine's line out (render.js STAGES: its high-pass, low-pass) on the
      whole mix, off (flat) by default. The dot switches it, a click or a right-click lists the hardware's stages. */
   outSlot() {
-    const A = this.app, b = h('button', 'mxfs mxdac mxout'), led = h('i', 'l'), nm = h('em', '', '');
+    const A = this.app, b = h('button', 'mxfs mxdac mxout'), led = h('i', 'l'), nm = h('em', '', ''), U = window.OUTUI;
     b.append(led, h('span', '', 'OUT'), nm); b.title = T('outSlotH'); b.style.setProperty('--fc', '#5ee0c0');
-    const st = () => CS.HW[CS.hwOf(A.P)].stages.filter(k => k !== 'flat'), on = () => !!(A.P.out && A.P.out.on), k = () => { const o = A.P.out, L = st(); return o && L.indexOf(o.k) >= 0 ? o.k : L[0]; };
-    const name = x => { const t = T('st_' + x); return t === 'st_' + x ? x.toUpperCase() : t; };
-    b.upd = () => { b.classList.toggle('ins', true); b.classList.toggle('on', on()); nm.textContent = on() ? name(k()) : 'FLAT'; b.title = T('outSlotH') + '\n' + (on() ? name(k()) : T('st_flat')); };
     const P = window.Plugs, hit = P && P.ledZone ? P.ledZone(b) : () => false;
+    b.upd = () => { const v = U.cur(); b.classList.toggle('ins', true); b.classList.toggle('on', v.on); b.classList.toggle('open', !!(P && P.isOpen('out')));
+      const t = v.on ? U.name(v.k) + (v.a < 1 ? ' ' + Math.round(v.a * 100) + '%' : '') : 'FLAT'; if (nm.textContent !== t) nm.textContent = t; b.title = T('outSlotH') + '\n' + (v.on ? t : T('st_flat')); };
+    // [12-19 こあ「DAC のようにウインドウを開いて、かかり具合を調整」] the dot: on / off; a click: the OUT window; a right-click: the menu
     const menu = () => {
-      const m = h('div', 'pwmenu'); m.style.setProperty('--pa', '#5ee0c0');
+      const m = h('div', 'pwmenu'); m.style.setProperty('--pa', '#5ee0c0'); const v = U.cur();
       const it = (lab, fn, cls) => { const x = h('button', cls || '', ''); x.textContent = lab; x.onclick = () => { m.remove(); fn(); }; m.append(x); return x; };
-      it(T('st_flat'), () => A.setOut(o => { o.on = false; }), !on() ? 'on' : '');
+      it(T('mfxOpen'), () => U.open(A));
+      it(T('st_flat'), () => U.change(o => { o.on = false; }), !v.on ? 'on' : '');
       m.append(h('hr'));
-      for (const x of st()) it(name(x), () => A.setOut(o => { o.on = true; o.k = x; }), on() && k() === x ? 'on' : '');
-      if (P && P.menu) P.menu(m, b); else { document.body.append(m); }
+      for (const x of CS.HW[CS.hwOf(A.P)].stages.filter(k => k !== 'flat')) it(U.name(x), () => U.change(o => { o.on = true; o.k = x; }), v.on && v.k === x ? 'on' : '');
+      P.menu(m, b);
     };
-    b.onclick = e => { if (hit(e)) { A.setOut(o => { o.on = !o.on; o.k = k(); }); return; } menu(); };
+    b.onclick = e => { if (hit(e)) { U.change(o => { o.on = !o.on; }); return; } U.open(A); b.upd(); };
     b.oncontextmenu = e => { e.preventDefault(); menu(); };
     this.outUpd = () => { if (b.isConnected) b.upd(); };
     b.upd(); return b;

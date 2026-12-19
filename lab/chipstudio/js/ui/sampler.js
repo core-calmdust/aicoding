@@ -66,7 +66,8 @@ class Sampler extends window.StudioSamples {
       ul.append(r);
     });
     this.filter();
-    const on = ul.querySelector('.smrow.on'); if (on) requestAnimationFrame(() => { if (on.offsetTop < ul.scrollTop || on.offsetTop + on.offsetHeight > ul.scrollTop + ul.clientHeight) ul.scrollTop = on.offsetTop - ul.clientHeight / 2; });
+    const on = ul.querySelector('.smrow.on'), st0 = this.ulTop || 0; ul.scrollTop = st0; ul.onscroll = () => { this.ulTop = ul.scrollTop; };   // (kept across the redraws an edit makes)
+    if (on) requestAnimationFrame(() => { const y = on.getBoundingClientRect().top - ul.getBoundingClientRect().top + ul.scrollTop, hh = on.offsetHeight; if (y < ul.scrollTop || y + hh > ul.scrollTop + ul.clientHeight) ul.scrollTop = y - ul.clientHeight / 2 + hh / 2; });
     /* ---------- the sample ---------- */
     const e = this.entry();
     if (!e) { right.append(h('div', 'smnone', T('pcmNone'))); return; }
@@ -105,7 +106,7 @@ class Sampler extends window.StudioSamples {
     ctl.append(window.Plugs.sec('LOOP', lp, ls));
     right.append(ctl);
     // the keyboard: three octaves round the root, the root marked; the big pad plays the sample at its root
-    const kb = h('div', 'smkb'), pad = h('button', 'smpad', ICON.play + '<span>' + T('smpPlay') + '</span>'); pad.title = T('smpAud');
+    const kb = h('div', 'smkb'), pad = h('button', 'smpad', ICON.play)   /* [12-19 こあ「試聴の文字は不要」] */; pad.title = T('smpAud');
     pad.onclick = () => this.audition(this.sel);
     const keys = h('div', 'smkeys'); keys.title = T('smpKeysH');
     const r0 = Math.round(this.root(e)), lo = Math.max(0, (Math.floor(r0 / 12) - 1) * 12), hi = lo + 36;
@@ -127,6 +128,23 @@ class Sampler extends window.StudioSamples {
     if (b.querySelector('input')) return; const i = h('input', 'smname'); i.value = e.name || ''; i.maxLength = 24; i.spellcheck = false; b.textContent = ''; b.append(i); i.focus(); i.select();
     let done = false; const fin = ok => { if (done) return; done = true; const v = i.value.trim(); if (ok && v && v !== e.name) this.edit(() => { e.name = v; }); else this.render(); };
     i.onkeydown = ev => { ev.stopPropagation(); if (ev.key === 'Enter') fin(true); else if (ev.key === 'Escape') fin(false); }; i.onblur = () => fin(true);
+  }
+  /* [12-19 こあ「サウンド RAM などをセクション別にグラフに（余裕がないと赤く）コンパクトに」] the chip's sound RAM as one
+     bar of its parts (the samples, the echo / reverb's area, the program / the system's), each its colour; the bar and the
+     total turn amber past 85 %, red past 95 % (and over the size); below, the parts in a line */
+  memBar() {
+    const P = this.proj(), s = this.app.song(), kb = n => (n / 1024).toFixed(n < 10240 ? 1 : 0) + 'K';
+    let cap, parts;
+    if (this.amg()) { cap = CS.AMIGA_CHIP; parts = [['SMP', CS.amigaRam(P), 'var(--pa)', T('amgRamH')]]; }
+    else if (this.spu()) { const R = CS.psxRam(P, s); cap = CS.SPU_RAM; parts = [['SMP', R.smp, 'var(--pa)', T('psxRamH')], ['REV', R.rev, '#b48cff'], ['SYS', R.sys, '#5d6876']]; }
+    else { const R = CS.sfcRam(P, s); cap = CS.SPC_RAM; parts = [['SMP', R.smp, 'var(--pa)', T('spcRamH')], ['ECHO', R.echo, '#b48cff'], ['PRG', R.prog, '#5d6876']]; }
+    const all = parts.reduce((a, q) => a + q[1], 0), r = all / cap, lv = r > 0.95 ? ' red' : r > 0.85 ? ' amb' : '';
+    const box = h('div', 'smram' + lv); box.title = parts[0][3] || '';
+    const top = h('div', 'smrt'); top.append(h('b', '', 'RAM'), h('span', 'sp'), h('em', '', kb(all) + ' / ' + kb(cap)), h('i', 'pc', Math.round(r * 100) + '%'));
+    const bar = h('div', 'smrb'); let x = 0;
+    for (const [n, v, c] of parts) { if (!v) continue; const w = Math.min(100 - x, v / cap * 100); if (w <= 0) break; const seg = h('i', ''); seg.style.left = x + '%'; seg.style.width = w + '%'; seg.style.background = c; seg.title = n + ' ' + kb(v); bar.append(seg); x += w; }
+    const lg = h('div', 'smrl'); for (const [n, v, c] of parts) { const d = h('span', ''); d.innerHTML = '<i></i>' + n + ' <b>' + kb(v) + '</b>'; d.firstChild.style.background = c; lg.append(d); }
+    box.append(top, bar, lg); return [box];
   }
   // the search: rows whose name has the words
   filter() {
