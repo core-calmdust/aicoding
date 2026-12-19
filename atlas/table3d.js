@@ -1673,6 +1673,40 @@
       const rope = mesh(share(new TT.TorusGeometry(.32, .05, 6, 20)), M({ color: 0xd9c39a, roughness: .9, bump: false }), half + 1.05, .05, -.5); rope.rotation.x = Math.PI / 2; g.add(rope);
       return g;
     },
+    shima() {   // なみまのしまじま (2026-12-20, the simple showcase, like its icon in icons3d.js): a 6×6 sea chart in a wooden frame,
+      // solved — glossy sea cells a step below the paper land, a sand mound with its number on every island, palms on the big ones —
+      // with a spare island and a little compass on the table. (~5k triangles: the islands squashed half-spheres, the palms low cones)
+      const TT = T(), g = new TT.Group();
+      let sd = 37; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+      const N = 6, U = 1.05, half = N * U / 2, B = ['.~~~~.', '.~1~.3', '3~~~~~', '~1~..3', '~~~~~~', '.2~..3'];
+      const frameM = M({ color: 0x8a6a46, roughness: .7, bump: false }), paperM = M({ color: 0xefe2c4, roughness: .9, bump: false });
+      const seaM = M({ map: canvasTex('shmSea', 128, 128, (c, W, H) => { const gr = c.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#5fb6c9'); gr.addColorStop(1, '#2f8ca6'); c.fillStyle = gr; c.fillRect(0, 0, W, H);
+        c.strokeStyle = 'rgba(214,244,248,.8)'; c.lineWidth = 4; c.lineCap = 'round';
+        for (let k = 0; k < 3; k++) { const x = 20 + rnd() * 88, y = 20 + rnd() * 88; c.beginPath(); c.moveTo(x - 14, y); c.quadraticCurveTo(x - 7, y - 8, x, y); c.quadraticCurveTo(x + 7, y + 8, x + 14, y); c.stroke(); } }),
+        roughness: .15, clearcoat: .6, clearcoatRoughness: .2, bump: false });
+      const sandM = M({ color: 0xe6bd72, roughness: .85, bump: false }), leafM = M({ color: 0x5f9a4e, roughness: .6, bump: false }), trunkM = M({ color: 0x7a5532, roughness: .85, bump: false });
+      const numM = {}; const num = n => numM[n] || (numM[n] = M({ map: canvasTex('shmN' + n, 128, 128, (c, W, H) => { c.fillStyle = '#fff8e6'; c.fillRect(0, 0, W, H);
+        c.fillStyle = '#3a2a1a'; c.font = '900 96px "Zen Maru Gothic", Jost, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(String(n), W / 2, H / 2 + 6); }), roughness: .6, bump: false }));
+      g.add(mesh(RT(N * U + .6, .3, N * U + .6, .16, 2, 3), frameM, 0, .15, 0));
+      const landG = share(RT(U - .05, .16, U - .05, .06, 2, 2)), seaG = share(RT(U - .05, .08, U - .05, .06, 2, 2));
+      const moundG = share(new TT.SphereGeometry(.45, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2)), discG = share(new TT.CylinderGeometry(.24, .24, .06, 20));
+      const trG = share(new TT.CylinderGeometry(.045, .065, .8, 7)), lfG = share(new TT.SphereGeometry(.3, 10, 5));
+      const isle = (x, z, n, top) => { const s = new TT.Group(); const m = mesh(moundG, sandM); m.scale.set(1, .42, .92); s.add(m);
+        const d = mesh(discG, [paperM, num(n), paperM], -.06, .18, .1); d.rotation.y = -.2; s.add(d);
+        if (n >= 3) { const tr = mesh(trG, trunkM, .17, .48, -.15); tr.rotation.set(.15, 0, -.25); s.add(tr);
+          for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2 + rnd() * .4, lf = mesh(lfG, leafM, .27 + Math.cos(a) * .2, .88, -.15 + Math.sin(a) * .2); lf.scale.set(1, .12, .34); lf.rotation.set(0, -a, -.35); s.add(lf); } }
+        s.position.set(x, top, z); return s; };
+      B.forEach((row, i) => [...row].forEach((ch, j) => { const x = -half + (j + .5) * U, z = -half + (i + .5) * U;
+        if (ch === '~') g.add(mesh(seaG, seaM, x, .34, z));
+        else { g.add(mesh(landG, paperM, x, .38, z)); if (ch !== '.') g.add(isle(x, z, +ch, .46)); } }));
+      // a spare island and a brass compass on the table, in front
+      g.add(isle(half + 1.1, .9, 2, 0));
+      const brass = M({ color: 0xc89a44, roughness: .3, metalness: .7, bump: false });
+      g.add(mesh(share(new TT.CylinderGeometry(.34, .36, .1, 24)), brass, half + 1.05, .05, -.6));
+      g.add(mesh(share(new TT.CylinderGeometry(.28, .28, .02, 24)), paperM, half + 1.05, .11, -.6));
+      const nd = mesh(share(new TT.ConeGeometry(.05, .44, 4)), M({ color: 0xc0463a, roughness: .5, bump: false }), half + 1.05, .13, -.6); nd.rotation.set(Math.PI / 2, 0, .6); g.add(nd);
+      return g;
+    },
     potion() {   // まぜまぜポーション (2026-12-20, the simple showcase, like its icon in icons3d.js): an oak apothecary tray holding five glass
       // bottles in a row — three already sorted and corked (ruby, honey gold, sky blue: four layers of one colour), one still mixed
       // (sage, violet, sage) and one empty — with a spare cork and two spilt drops on the table beside it. (~4k triangles: lathed

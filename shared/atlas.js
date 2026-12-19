@@ -109,6 +109,8 @@
       name: N('サムクロス', 'Sum Cross', '加总十字', '합계 크로스', 'Sumas cruzadas', 'Sum Cross', 'Soma Cruzada', 'Summenkreuz', 'जोड़ क्रॉस', 'تقاطع المجاميع', 'Sum Cross', '加總十字', 'Sum Cross', 'Sum Cross') },
     { id: 'camp', cat: 'puzzle', store: ['aicoding-camp'], href: 'puzzle/camp/', color: '#4e8a3a', alpha: true, released: '2026-12-20', tags: ['daily', 'puzzles', 'variants', 'netrank', 'mobile'], total: { pz: 2000 },   /* (2026-12-20: どの木のとなりにもテントを1つ張り、行・列の数とテントどうしが接しないきまりを守る論理パズル（テンツ型、名前は独自）。2D専用。claude/camp-spec.md) */
       name: N('もりのキャンプ場', 'Forest Campsite', '森林露营地', '숲속 캠핑장', 'Campamento del bosque', 'Camping de la forêt', 'Acampamento da floresta', 'Waldcampingplatz', 'जंगल का कैंप', 'مخيّم الغابة', 'Лесной кемпинг', '森林露營地', 'Perkemahan Hutan', 'Orman Kampı') },
+    { id: 'shima', cat: 'puzzle', store: ['aicoding-shima'], href: 'puzzle/shima/', color: '#2f7f9a', alpha: true, released: '2026-12-20', tags: ['daily', 'puzzles', 'variants', 'netrank', 'mobile'], total: { pz: 2000 },   /* (2026-12-20: 数字の大きさの島を残して海を塗る論理パズル（ぬりかべ型、名前は独自）。2D専用。claude/shima-spec.md) */
+      name: N('なみまのしまじま', 'Islands Between Waves', '波间群岛', '물결 사이 섬들', 'Islas entre olas', 'Îles entre les vagues', 'Ilhas entre as ondas', 'Inseln zwischen den Wellen', 'लहरों के बीच टापू', 'جزر بين الأمواج', 'Острова среди волн', '波間群島', 'Pulau di Antara Ombak', 'Dalgalar Arasında Adalar') },
     { id: 'nobiru', original: true, cat: 'puzzle', store: ['aicoding-nobiru'], href: 'puzzle/nobiru/', color: '#f39a5a', released: '2026-12-04', official: '2026-12-08', tags: ['daily', 'puzzles', 'netrank', 'mobile'], total: { pz: 780 },   /* (2026-12-04: のびるキャラで床をひと筆でうめるパズル。2026-12-05 チンアナゴのアナゴンが水族館の砂地をうめる「にょろろんアナゴン」に。大百科のパズル枠に単独で置く新作、2D専用。claude/nobiru-spec.md) */
       name: N('にょろろんアナゴン', 'Nyororon Anagon', '扭扭阿纳贡', '뇨로롱 아나곤', 'Nyororon Anagon', 'Nyororon Anagon', 'Nyororon Anagon', 'Nyororon Anagon', 'न्योरोरोन आनागोन', 'نيورورون أناغون', 'Нёророн Анагон', '扭扭阿納貢', 'Nyororon Anagon', 'Nyororon Anagon') },   /* (2026-12-05 renamed from のびのびニャロロン: a garden eel instead of a stretching cat) */
     { id: 'mathcross', cat: 'puzzle', store: ['aicoding-mathcross'], href: 'puzzle/mathcross/', color: '#5b6abf', released: '2026-12-01', official: '2026-12-03', tags: ['daily', 'puzzles', 'netrank', 'mobile'], total: { pz: 1280 },   /* (2026-12-02: 800 stages + 480 variants; 2026-12-01: 計算クロスワード。2D専用のパズル系ページ、ランキングはまいにち数独の Firebase。claude/mathcross-spec.md) */
@@ -338,6 +340,8 @@
       return { pz: v.filter(x => x && x.s > 0).length, st: v.reduce((a, x) => a + ((x && x.s) || 0), 0), pzMax: 2020, dl: daily('aicoding-sumcross-daily'), ru: rules('sumcross') }; },
     camp: () => { const D = J('aicoding-camp') || {}, v = Object.values(D.st || {}).concat(Object.values(D.vst || {}));   // st: 'L-S' → { s, t } (20 × 80), vst: 変わり種 '<rule>-<n>' (5 × 80)
       return { pz: v.filter(x => x && x.s > 0).length, st: v.reduce((a, x) => a + ((x && x.s) || 0), 0), pzMax: 2000, dl: daily('aicoding-camp-daily'), ru: rules('camp') }; },
+    shima: () => { const D = J('aicoding-shima') || {}, v = Object.values(D.st || {}).concat(Object.values(D.vst || {}));   // st: 'L-S' → { s, t } (20 × 80), vst: 変わり種 '<rule>-<n>' (5 × 80)
+      return { pz: v.filter(x => x && x.s > 0).length, st: v.reduce((a, x) => a + ((x && x.s) || 0), 0), pzMax: 2000, dl: daily('aicoding-shima-daily'), ru: rules('shima') }; },
     mines: () => { const D = J('aicoding-mines') || {}, v = Object.values(D.st || {});   // st: '章-面' → { s: stars 1-3, t: best ms } (hive 20 × 30, classic 20 × 30, variants 5 × 30); les: lessons done; daily: aicoding-mines-daily
       return { pz: v.filter(x => x && x.s > 0).length, st: v.reduce((a, x) => a + ((x && x.s) || 0), 0), pzMax: 1350, ls: Object.keys(D.les || {}).length, dl: daily('aicoding-mines-daily'), ru: rules('mines') }; },
     vanished: () => { const st = (J('aicoding-vanished') || {}).stats || {}; return { hd: st.games || 0, ru: rules('vanished') }; },
@@ -715,6 +719,7 @@
     // サムクロス (2026-12-11, as ほしぞら): signed out, the name set in the game stays
     const sx = signedIn() ? J('aicoding-sumcross') : null; if (sx && typeof sx === 'object' && sx.name !== n12) { sx.name = n12; lsSet('aicoding-sumcross', JSON.stringify(sx)); }
     const cp = signedIn() ? J('aicoding-camp') : null; if (cp && typeof cp === 'object' && cp.name !== n12) { cp.name = n12; lsSet('aicoding-camp', JSON.stringify(cp)); }
+    const sm = signedIn() ? J('aicoding-shima') : null; if (sm && typeof sm === 'object' && sm.name !== n12) { sm.name = n12; lsSet('aicoding-shima', JSON.stringify(sm)); }
     const hf = J('aicoding-hitofude'); if (hf && typeof hf === 'object' && hf.name !== n12) { hf.name = n12; lsSet('aicoding-hitofude', JSON.stringify(hf)); }
     const sl = J('aicoding-slither'); if (sl && typeof sl === 'object' && sl.name !== n12) { sl.name = n12; lsSet('aicoding-slither', JSON.stringify(sl)); }
     const mw = J('aicoding-mines'); if (mw && typeof mw === 'object' && mw.name !== n12) { mw.name = n12; lsSet('aicoding-mines', JSON.stringify(mw)); }

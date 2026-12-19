@@ -363,6 +363,7 @@
     gallery: () => fromIcon('gallery'),
     potion: () => fromIcon('potion'),
     camp: () => fromIcon('camp'),
+    shima: () => fromIcon('shima'),
     pearl: () => {   // パールめぐり (2026-12-11): a big white pearl threaded on a short loop of the twisted gold cord, a little black pearl on
       // the loop behind it (the icon's cord is one tube round the whole patch, so the piece is built here)
       const g = new T.Group(), P = pearlKit(), R = .66;
@@ -1360,6 +1361,35 @@
       g.add(at(tree(), K, top, K));
       const pen = C(0x4a5a34, { roughness: .8 }); [1, -1].forEach(s => g.add(at(mesh(new T.BoxGeometry(.46, .03, .06), pen), -K, top + .02, K, 0, s * Math.PI / 4, 0)));
       g.add(HERO(at(tent(0x4fa3c8, 0x1f4b62), 0, top + .7, K, .12, -.3, .08)));
+      return g;
+    },
+    shima() {   // なみまのしまじま (2026-12-20): a 3×3 corner of the sea chart in its wooden frame — paper cells of land (a pencil dot on
+      // two of them), glossy sea cells a step lower with little curls of foam, a sand island with its number "3" and a palm, and
+      // the little "1" island coming down into the last corner (the hero)
+      const g = new T.Group(), K = .92;
+      const wood = C(0x8a6a46, { roughness: .7 }), paper = C(0xf3ead6, { roughness: .9 }), sand = C(0xe6bd72, { roughness: .8 });
+      const sea = M({ map: X.canvasTex('icshm-sea', 128, 128, (c, W, H) => { const gr = c.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#5fb6c9'); gr.addColorStop(1, '#2f8ca6');
+        c.fillStyle = gr; c.fillRect(0, 0, W, H); c.strokeStyle = 'rgba(214,244,248,.85)'; c.lineWidth = 5; c.lineCap = 'round';
+        [[28, 46], [70, 88], [80, 34]].forEach(([x, y]) => { c.beginPath(); c.moveTo(x - 16, y); c.quadraticCurveTo(x - 8, y - 9, x, y); c.quadraticCurveTo(x + 8, y + 9, x + 16, y); c.stroke(); }); }),
+        roughness: .18, metalness: .05 });
+      const leaf = C(0x5f9a4e, { roughness: .55 }), trunk = C(0x7a5532, { roughness: .8 }), dot = C(0xa68660, { roughness: .8 });
+      const disc = n => { const d = mesh(new T.CylinderGeometry(.21, .21, .06, 28), [C(0xfff8e6, { roughness: .6 }), M({ map: label('shm' + n, String(n), { bg: '#fff8e6', fg: '#3a2a1a', font: '900 190px "Zen Maru Gothic", Jost, sans-serif', dy: 12 }), roughness: .6 }), C(0xfff8e6)]); return d; };
+      const isle = (n, palm) => { const s = new T.Group(); const m = mesh(new T.SphereGeometry(.42, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2), sand); m.scale.set(1, .42, .92); s.add(m);
+        s.add(at(disc(n), -.08, .17, .12, 0, Math.PI / 4, 0));
+        if (palm) { const tr = mesh(new T.CylinderGeometry(.04, .06, .7, 8), trunk); s.add(at(tr, .16, .44, -.14, .15, 0, -.25));
+          for (let k = 0; k < 5; k++) { const lf = mesh(new T.SphereGeometry(.27, 12, 6), leaf); lf.scale.set(1, .12, .34); const a = k / 5 * Math.PI * 2;
+            s.add(at(lf, .26 + Math.cos(a) * .19, .8, -.14 + Math.sin(a) * .19, 0, -a, -.35)); } }
+        return s; };
+      g.add(rbox(3 * K + .3, .16, 3 * K + .3, .12, wood, true));
+      // land 0, 1, 3 (the 3-island), sea 2, 4, 5, 7, 6, land 8 (the 1-island)
+      const SEA = [0, 0, 1, 0, 1, 1, 1, 1, 0];
+      for (let i = 0; i < 9; i++) { const x = (i % 3 - 1) * K, z = ((i / 3 | 0) - 1) * K;
+        if (SEA[i]) g.add(at(rbox(K - .05, .08, K - .05, .08, sea, true), x, .16, z));
+        else g.add(at(rbox(K - .05, .14, K - .05, .06, paper, true), x, .16, z)); }
+      const top = .3;
+      g.add(at(isle(3, true), -K, top, -K));
+      [[0, -K], [-K, 0]].forEach(([x, z]) => g.add(at(mesh(new T.SphereGeometry(.09, 12, 8), dot), x, top + .01, z)));
+      const h = isle(1, true); h.scale.setScalar(1.25); g.add(HERO(at(h, K + .02, top + .7, K - .02, .14, .3, -.1)));
       return g;
     },
     gallery() {   // ともしびギャラリー (2026-12-11): a 3×3 corner of the gallery floor — honey parquet cells, a plaster wall block with a
@@ -3065,7 +3095,7 @@
   };
 
   // post-process: pieces onto the thick base; scenes without a board get a square plinth
-  const PLINTH = { vanished: [0x2b3142, 3.9], blackhole: [0x3a2d6e, 3.9], neonmirror: [0x3a1d50, 3.9], random: [0x9a7cff, 3.9], connect4: [0x1f5ed9, 5.2], mancala: [0xb37540, 4.6], sudoku: [0xf4efe6, 3.9], speedsudoku: [0xfff0e2, 3.9], gallery: [0x3b2a22, 3.9], mathcross: [0xf4ecdc, 3.9], samegame: [0xf2eadb, 3.9], jailbreak: [0x3a3f4a, 3.9], hitofude: [0x1b5a44, 3.9], slither: [0xeef1ee, 3.9], mines: [0x8a6440, 3.9], nobiru: [0x41618f, 3.9], hashi: [0xf4e3b8, 3.9], sumcross: [0xf2e4cc, 3.9], quilt: [0xead7bd, 3.9], zeroone: [0x283b3e, 3.9], pearl: [0xf1ddd5, 3.9], potion: [0xeadcf2, 3.9], solitaire: [0x22704a, 3.9], poker: [0x1f1f24, 3.9], baccarat: [0x3d0f1a, 3.9], guandan: [0x7a1620, 3.9], bridge: [0x3b2266, 3.9], hanafuda: [0x17435a, 3.9], hearts: [0x10295f, 3.9], liarsdice: [0x5a3420, 3.9], blackjack: [0x0b3a3a, 3.9] };
+  const PLINTH = { vanished: [0x2b3142, 3.9], blackhole: [0x3a2d6e, 3.9], neonmirror: [0x3a1d50, 3.9], random: [0x9a7cff, 3.9], connect4: [0x1f5ed9, 5.2], mancala: [0xb37540, 4.6], sudoku: [0xf4efe6, 3.9], speedsudoku: [0xfff0e2, 3.9], gallery: [0x3b2a22, 3.9], mathcross: [0xf4ecdc, 3.9], samegame: [0xf2eadb, 3.9], jailbreak: [0x3a3f4a, 3.9], hitofude: [0x1b5a44, 3.9], slither: [0xeef1ee, 3.9], mines: [0x8a6440, 3.9], nobiru: [0x41618f, 3.9], hashi: [0xf4e3b8, 3.9], sumcross: [0xf2e4cc, 3.9], quilt: [0xead7bd, 3.9], zeroone: [0x283b3e, 3.9], pearl: [0xf1ddd5, 3.9], potion: [0xeadcf2, 3.9], shima: [0xd3e9ec, 3.9], solitaire: [0x22704a, 3.9], poker: [0x1f1f24, 3.9], baccarat: [0x3d0f1a, 3.9], guandan: [0x7a1620, 3.9], bridge: [0x3b2266, 3.9], hanafuda: [0x17435a, 3.9], hearts: [0x10295f, 3.9], liarsdice: [0x5a3420, 3.9], blackjack: [0x0b3a3a, 3.9] };
   const FIX = {};
   Object.keys(ICONS).forEach(id => {
     FIX[id] = () => {
