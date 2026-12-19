@@ -91,6 +91,7 @@ const W = {
     b1t: 'ادفع صندوقًا', b1b: '<b>المس</b> صندوقًا فتُظهر الأسهم الاتجاهات التي يمكن دفعه إليها. <b>المس سهمًا</b>: يدور البطريق إلى الجهة الأخرى ويدفع. ويمكنك أيضًا <b>سحب</b> الصندوق في الاتجاه الذي تريده.', b1k: 'ادفع الصندوق لتسد الثقب', b1ok: 'انسدّ!',
     tk: 'كما في المثال، سدّ كل الثقوب', ok: 'تم!', finB: 'هذه كل القواعد. ابدأ بالمرحلة 1 واخرج إلى الجليد.' },
 };
+const w = k => (W[A.LANG] || W.en)[k] || W.en[k];
 const U = {
   ja: { prev: '前へ', next: '次へ', close: '閉じる', again: 'もう一度', demo: 'お手本', turn: 'あなたの番', replay: 'お手本を見る', finT: '準備ができました！', play: 'ステージで遊ぶ', step: 'ステップ', hist: '歴史', winL: '勝ち方', cultL: '文化', originL: '発祥', playersL: '人数', timeL: '1問の目安' },
   en: { prev: 'Back', next: 'Next', close: 'Close', again: 'Try again', demo: 'Example', turn: 'Your turn', replay: 'Watch the example', finT: 'You’re ready!', play: 'Play the stages', step: 'Step', hist: 'History', winL: 'How to win', cultL: 'Culture', originL: 'Origin', playersL: 'Players', timeL: 'Time per puzzle' },
