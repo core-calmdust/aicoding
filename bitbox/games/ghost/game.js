@@ -52,7 +52,7 @@ const OPENING = [
   // why Stella rides (こあ 2026-12-16「ステラがお化けを戻す動機が弱い」): it is her grandpa's park, and the ghosts ran off with its lights
   // (こあ2 2026-12-19: the ghosts meant no harm, they were jolted awake and only startled: the ending's second panel answers it)
   { sc: 'park', l: ['MIDNIGHT AT MOONLIGHT LAND,', "THE PARK STELLA'S GRANDPA BUILT.", 'IT HAS BEEN DARK FOR YEARS...'] },
-  { sc: 'train', l: ['MR. MIDNIGHT JOLTED THE GHOST', 'TRAIN AWAKE, AND ITS GHOSTS', "RAN OFF WITH THE PARK'S LIGHTS!"] },
+  { sc: 'train', l: ['BUT ONE NIGHT MR. MIDNIGHT WOKE', 'THE GHOST TRAIN, AND ITS GHOSTS', "RAN OFF WITH THE PARK'S LIGHTS!"] },
   { sc: 'lumi', l: ["STELLA TOOK GRANDPA'S FLASHLIGHT.", '"I\'LL BRING EVERY GHOST HOME,', 'AND LIGHT UP HIS PARK AGAIN!"'] },
 ];
 // THE END closes as its song ('fin', 768 frames, its last chord gone by ~795) does
@@ -65,7 +65,7 @@ const ENDING = [
 // the Japanese lines (game.lang === 'ja'): drawn in the 16×16 glyphs of jpfont.js (tools/bitbox-jpfont.py ghost keeps only these characters)
 const JA = {
   park: ['真夜中のムーンライトランド。', 'ステラのおじいちゃんが作った', '遊園地は、もう何年も真っ暗…'],
-  train: ['ミスター・ミッドナイトが', 'おばけ列車をたたき起こした！', 'おばけ達は明かりを持ってどこかへ！'],
+  train: ['ところがある晩、おばけ列車が', 'ミスター・ミッドナイトに起こされ、', 'おばけ達は明かりを持ってどこかへ！'],
   lumi: ['おじいちゃんのライトをにぎって', 'ステラはトロッコに飛びのる。', '「明かり、かえしてもらうからね！」'],
   lights: ['屋敷は大きなため息をひとつ。', 'おじいちゃんの遊園地に明かりが', 'ひとつ、またひとつともっていく。'],
   party: ['おばけ達に悪気はなくて、', 'ただびっくりしちゃっただけ。', 'また真夜中に会おうね！'],

@@ -131,7 +131,8 @@ const W = 320, H = 240, SDY = -14, CUT = 170, ROWS = 20;   // browser y 14..169 
 const cv = new FCanvas(W, H);
 const paint = fn => { cv.buf.fill(null); const pv = D.use(cv.ctx); try { fn(cv.ctx); } finally { D.use(pv); } };
 const lines = (sc, lang) => lang === 'ja' ? JA[OPENING[sc].sc] : OPENING[sc].l;
-const TMAX = [0, 1, 2, 3].map(sc => Math.max(...['en', 'ja'].map(l => lines(sc, l).join('').length * 2 + 20)) + 202);
+// a panel lasts its phrase of the opening's song, 384 frames in every language (game.js OP_T, story.c), and a few to spare
+const TMAX = [0, 1, 2, 3].map(() => 384 + 2);
 // the deal's night sky and ground are '1' (#1a1028), which the Mega Drive shows as a red purple (1,0,1: こあ2 2026-12-14
 // 「可能であれば調整してください」): there the backdrop takes black instead, darker than the houses ('2', navy 0,0,1) as on
 // the arcade (the sprites' outlines keep '1')

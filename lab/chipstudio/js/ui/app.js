@@ -11,7 +11,7 @@ const CHIP_COL = { '2A03': '#ff7a6b', VRC6: '#ffb84d', VRC7: '#b68cff', FDS: '#4
 const SNAPS = [['bar', 0, 'Bar'], ['4', 4, '1/4'], ['8', 2, '1/8'], ['8t', 4 / 3, '1/8T'], ['16', 1, '1/16'], ['16t', 2 / 3, '1/16T'], ['32', 0.5, '1/32'], ['f', 0, 'Frame']];
 const CYC = '#ffcd50';   // the loop playback's range on the rulers
 const BB_CHIPS = ['2A03', 'VRC6'];
-const TL_UH = 34, TL_CH = 26;   // the track list's unit and chip headers (px, as css/studio.css #tracks sets them)   // the chips a BITBOX game plays (the NSF takes them all)
+const TL_UH = 34, TL_CH = 32;   // the track list's unit and chip headers (px, as css/studio.css #tracks sets them)   // the chips a BITBOX game plays (the NSF takes them all)
 
 /* ---------------- saving (IndexedDB) ---------------- */
 const DB = {

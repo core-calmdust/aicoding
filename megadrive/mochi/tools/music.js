@@ -22,11 +22,12 @@ const M = window.MochiMusic, C = window.Chip;
 // the BITBOX boot jingle (bitbox/js/bootsnd.js, the sound logo under the BITBOX mark as the ROM starts: src/boot.c), song 'logo'
 { const B = require(path.join(ROOT, 'bitbox/js/bootsnd.js')); for (const i of B.insts) if (!M.insts.some(j => j.name === i.name)) M.insts.push(i); M.songs.logo = B.song; }
 C.defineBank(M.insts); C.addSongs(M.songs); C.addSfx(M.sfx);
+require('./opslice.js')(C, M);   // the opening's song as its four panels' phrases, op1..op4
 const ZD = require('./zdriver.js').build();
 const FV = require('./fmvoices.js');
 
 // song numbers: data/stages.h MU_*; effects: src/snd.h SFX_* (the order of music.js's sfx)
-const SONGS = ['title', 'start', 'st1', 'st2', 'st3', 'shrine', 'palace', 'bonus', 'clear', 'miss', 'over', 'entry', 'allclear', 'logo'];
+const SONGS = ['title', 'start', 'st1', 'st2', 'st3', 'shrine', 'palace', 'bonus', 'clear', 'miss', 'over', 'entry', 'allclear', 'logo', 'op1', 'op2', 'op3', 'op4'];
 const SFX = Object.keys(M.sfx);
 
 // ---- instruments: sequences [n, loop, rel, values × n, next-before-release × n, next-after-release × n] ----
@@ -171,6 +172,9 @@ for (const name of SONGS) C.songs[name].ch[3] = C.songs[name].ch[3].filter(e => 
     // the echo takes PSG tone 2 from the figure part wherever the two meet
     const busy = new Set(echo.map(e => e[0])), keep = s.ch[9].filter(e => !busy.has(e[0]) && !echo.some(x => x[0] < e[0] + e[2] && e[0] < x[0] + x[2]));
     s.ch[9] = keep.concat(echo).sort((a, b) => a[0] - b[0]); } }
+// the songs that sit behind the drum samples, in the last 32 KB bank's free tail (src/link.ld .zbank): the ROM in front
+// of the bank is full (the opening's own song came in, こあ2 2026-12-19). The 68000 reads them there as anywhere else
+const TAIL = new Set(['op1', 'op2', 'op3', 'op4']), ZTAIL = '__attribute__((section(".ztail"), aligned(2)))';
 SONGS.forEach((name, si) => {
   const s = C.songs[name]; if (!s) throw new Error('no song ' + name);
   const bytes = [], offs = [];
@@ -182,7 +186,7 @@ SONGS.forEach((name, si) => {
   });
   if (bytes.length > 65535) throw new Error(name + ' too long');
   total += bytes.length;
-  c += `static const u8 SONG_${si}[${bytes.length}] = {${bytes.join(',')}};\n`;
+  c += `static const u8 SONG_${si}[${bytes.length}]${TAIL.has(name) ? ' ' + ZTAIL : ''} = {${bytes.join(',')}};\n`;
 });
 // ---- the arrangement's motion over time (fmvoices.js AUTO / autoSection): per song a list of timed changes,
 // 4 bytes each: tick (big-endian), FM channel << 4 | op, value; ends with tick 0xFFFF. Each section starts with every
@@ -219,7 +223,7 @@ function autoEvents(name) {
   return { bytes, lp: lpi < 0 ? 0 : lpi };
 }
 const AUTOS = SONGS.map(n => process.env.NOAUTO ? null : autoEvents(n));
-AUTOS.forEach((a, si) => { if (a) { c += `static const u8 AUTO_${si}[${a.bytes.length}] = {${a.bytes.join(',')}};\n`; total += a.bytes.length; } });
+AUTOS.forEach((a, si) => { if (a) { c += `static const u8 AUTO_${si}[${a.bytes.length}]${TAIL.has(SONGS[si]) ? ' ' + ZTAIL : ''} = {${a.bytes.join(',')}};\n`; total += a.bytes.length; } });
 c += `const SndSong SND_SONG[${SONGS.length}] = {${SONGS.map((n, si) => { const s = C.songs[n]; const offs = []; let base = 0;
   s.ch.forEach((ev, k) => { if (!ev.length) offs.push(0xFFFF); else { offs.push(base); base += encode(ev, s.len, s.loop, '').bytes.length; } });
   return `{SONG_${si},${s.len},${s.loop},{${offs.join(',')}},${M.songs[n].t16 || 6},${AUTOS[si] ? 'AUTO_' + si : '0'},${AUTOS[si] ? AUTOS[si].lp : 0}}`; }).join(',')}};\n`;
