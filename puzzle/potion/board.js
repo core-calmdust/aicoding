@@ -277,7 +277,7 @@ function create(cv, opts) {
     if (!P || W < 24 || H < 24) return;
     layout.n = (layout.n || 0) + 1;
     const top = opts.topGap ? Math.max(0, +opts.topGap() || 0) : 0, pad = opts.mini ? Math.max(6, Math.min(W, H) * .04) : clamp(Math.min(W, H) * .03, 6, 26);
-    L = layoutOf(P, W, H, top, pad, opts.cellMax || fixCap || 1e9, opts.mini && opts.head);
+    L = layoutOf(P, W, H, top, pad, opts.cellMax || fixCap || 1e9, opts.mini && opts.head); L.tg = top;
     paintWall(); draw();
   }
   function paintWall() {
@@ -294,7 +294,8 @@ function create(cv, opts) {
       if (k.x > u * .9) candle(wg, T, k.x - u * .5, k.y - L.G.H * .35, u * .9);
       if (W - (k.x + k.w) > u * .9 && (i === L.planks.length - 1 || T.deco === 'candle')) candle(wg, T, k.x + k.w + u * .5, k.y - L.G.H * .35, u * .9); });
     if (L && !opts.plain && L.planks[0].x <= L.u * .9) { const u = L.u, room = L.planks[0].y - L.G.H - u * .3;   // no room beside the planks: two sconces high in the corners
-      if (room > u * 2.25) { const cy = Math.min(room - u * .75, u * 1.6); candle(wg, T, u * .8, cy, u * .8); if (T.deco !== 'moon' && T.deco !== 'candle') candle(wg, T, W - u * .8, cy, u * .8); } }
+      if (room > u * 2.25) { const cy = Math.min(room - u * .75, u * 1.6), cl = L.tg ? Math.max(cy, L.tg + u * 1.4) : cy;   // the left one stays below a tag over the board (the home's 「この先のステージ」)
+        if (cl <= room - u * .35) candle(wg, T, u * .8, cl, u * .8); if (T.deco !== 'moon' && T.deco !== 'candle') candle(wg, T, W - u * .8, cy, u * .8); } }
   }
   const isFull = i => st && PE.fullOf(P, st.b[i]);
   function draw() {
