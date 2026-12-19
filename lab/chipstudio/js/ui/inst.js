@@ -185,7 +185,7 @@ class Panel {
       o.set(v); this.app.instTouched();
     };
     const begin = () => { trim = o.pk ? this.app.parTrimBegin('p:' + o.pk, v) : null; if (trim) v = trim.v0; else this.app.begin(o.scope || 'insts'); };
-    const end = () => { if (trim) { this.app.parTrimEnd(trim); trim = null; } else this.app.commitInst(); };
+    const end = () => { if (trim) { this.app.parTrimEnd(trim); trim = null; } else this.app.commitInst(this); };
     const svg = w.querySelector('svg');
     svg.addEventListener('pointerdown', e => {
       e.preventDefault(); svg.setPointerCapture(e.pointerId); begin(); const y0 = e.clientY, v0 = v, span = o.max - o.min;
@@ -229,7 +229,10 @@ class Panel {
     nm.onchange = () => this.app.editProj(() => { I.name = nm.value.slice(0, 24) || I.name; });
     const badge = h('span', 'kind', CS.kindLabel(this.app.chan()));
     const pv = h('button', 'ib play', '<svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg>'); pv.title = T('play'); pv.onclick = () => this.app.auditionLayer(this.S.inst, this.S.layer);
-    top.append(sw, nm, badge, pv); B.append(top);
+    top.append(sw, nm, badge, pv);
+    // [12-19 こあ「プラグインスタイルで音色編集できる画面も、右側にボタン」] the instrument in its plugin window (instwin.js)
+    if (!this.isWin && window.StudioInstWin) { const ow = h('button', 'ib iwbtn' + (window.StudioInstWin.isOpen() ? ' open' : ''), '<svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M3.5 9h17M7 7h.01M9.5 7h.01"/></svg>'); ow.title = T('iwOpen'); ow.onclick = () => window.StudioInstWin.open(this.app); top.append(ow); }
+    B.append(top);
     // velocity zones (articulation): the zone strip, then one row of name, split / remove, velocity → volume and its curve
     const zm = this.mod(B, T('layers'), null, T('zonesHelp'));
     const zc = h('canvas', 'zones'); zm.append(zc); this.zones = zc; this.drawZones(); this.bindZones(zc);
@@ -395,7 +398,7 @@ class Panel {
     cv.addEventListener('pointerup', () => {
       if (!drag) return;
       if (drag.mark && !drag.done && !drag.moved && drag.was === this.layer()[G.key][drag.mark]) { this.layer()[G.key][drag.mark] = -1; this.markMoved(G); }
-      drag = null; this.app.commitInst(); this.renderEditor();
+      drag = null; this.app.commitInst(this); this.renderEditor();
     });
   }
   markMoved(G) { const m = this.layer()[G.key]; G.tx.value = toText(m); this.drawGraph(G); this.app.instTouched(); }
@@ -897,7 +900,7 @@ class Panel {
       for (let k = f; k <= t; k++) a[k] = last && !G.mod && t > f ? Math.round(last.v + (p.v - last.v) * (k - last.i) / (p.i - last.i || 1)) : p.v; last = p; this.drawWave(G); this.app.instTouched(); };
     cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); this.app.beginInst(); last = null; this.btn = e.button; put(at(e)); });
     cv.addEventListener('pointermove', e => { if (last) { const p = at(Object.assign({}, { offsetX: e.offsetX, offsetY: e.offsetY, button: this.btn })); put(p); } });
-    cv.addEventListener('pointerup', () => { if (!last) return; last = null; this.app.commitInst(); });
+    cv.addEventListener('pointerup', () => { if (!last) return; last = null; this.app.commitInst(this); });
   }
   /* ---------- velocity zones ---------- */
   drawZones() {
@@ -949,7 +952,7 @@ class Panel {
       const Ls = I.layers, lo = Ls[drag - 1].from + 1, hi = drag + 1 < Ls.length ? Ls[drag + 1].from - 1 : 127;
       Ls[drag].from = Math.max(lo, Math.min(hi, vAt(e))); this.drawZones(); this.app.instTouched();
     });
-    cv.addEventListener('pointerup', () => { if (drag != null) { drag = null; this.app.commitInst(); } });
+    cv.addEventListener('pointerup', () => { if (drag != null) { drag = null; this.app.commitInst(this); } });
     // an instrument from the list dropped here: a zone takes its sound (replaced, or a new zone split off at the velocity)
     cv.addEventListener('dragover', e => { if (this.dragInst == null) return; e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; const v = vAt(e); if (v !== this.dropV) { this.dropV = v; this.drawZones(); } });
     cv.addEventListener('dragleave', () => { if (this.dropV != null) { this.dropV = null; this.drawZones(); } });
@@ -1085,6 +1088,7 @@ class Panel {
   }
   dpcmView() { const k = this.app.chan().kind, on = k === 'dpcm'; this.listBox.hidden = on; this.edBox.hidden = on; this.smpBox.hidden = !on; if (on) this.samples.render(); return on; }
   refresh(what) {
+    if (this === this.app.panel && window.StudioInstWin && (!what || what.includes('ed') || what.includes('list'))) setTimeout(() => window.StudioInstWin.sync(), 0);   // (the plugin window follows)
     if (this.dpcmView() && !what) { this.renderFx(); this.renderNote(); return; }
     if (!what || what.includes('list')) this.renderList();
     if (!what || what.includes('ed')) { this.renderEditor(); this.follow(); }

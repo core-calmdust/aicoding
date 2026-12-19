@@ -199,7 +199,7 @@ class App {
   editProj(fn, scope) { this.begin(scope || 'all'); fn(); this.commit(); this.panel.refresh(); this.refreshTracks(); this.roll.dirty = true; }
   editNotes(fn) { this.begin(); fn(); this.commit(); this.panel.refresh(['note']); this.roll.dirty = true; }
   beginInst() { this.begin('insts'); }
-  commitInst() { this.commit(); }
+  commitInst(src) { this.commit(); if (src && src.isWin) this.panel.refresh(['ed']); else if (window.StudioInstWin) window.StudioInstWin.sync(); }   // (an edit in one editor shows in the other: the side panel, the plugin window)
   instTouched() { this.sendSong(); this.roll.dirty = true; }
   touched() { this.syncLinks(); this.sendSong(); this.roll.dirty = true; if (this.mix) this.mix.follow(); }
   /* ---------- linked patterns (CS.links): one phrase in several places of a channel ---------- */
@@ -1319,7 +1319,14 @@ class App {
         const uh = h('div', 'unit'); uh.style.setProperty('--c', CHIP_COL[HC[0]]);
         uh.append(h('i', 'ua', CS.hwArt(u.hw)), h('b', '', T('hwName')[u.hw] + sup));
         const x = h('button', 'ux', '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>'); x.title = T('unitDel'); x.disabled = U.length < 2;
-        x.onclick = () => { this.editProj(() => { P.units = P.units.filter(v => v !== u); P.units = CS.normUnits(P.units); leave(c => !CS.chOn(P, c)); }); this.sendChips(); this.refreshAll(); };
+        /* [12-19 こあ「トラック上にリージョンが乗っている音源を × で消すとき、本当に消すかポップアップ」] a unit whose channels
+           hold notes (in any song) asks first */
+        const unitGo = () => { this.editProj(() => { P.units = P.units.filter(v => v !== u); P.units = CS.normUnits(P.units); leave(c => !CS.chOn(P, c)); }); this.sendChips(); this.refreshAll(); };
+        x.onclick = () => {
+          const ids = CS.CHX.filter(c => c.hw === u.hw && c.copy === cpn).map(c => c.id), n = P.songs.reduce((a, s) => a + ids.reduce((b, id) => b + ((s.tracks[id] || { notes: [] }).notes.length), 0), 0);
+          if (!n) return unitGo();
+          this.ask(T('unitDelQ', { hw: T('hwName')[u.hw] + sup, n }), { title: T('unitDelT'), danger: true, ok: T('unitDelOk') }).then(ok => { if (ok && P.units.includes(u)) unitGo(); });
+        };
         uh.append(x); B.append(uh); hdr(TL_UH);
       }
       // the chips switched on first (in their usual order), then the ones off

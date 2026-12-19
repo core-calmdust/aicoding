@@ -344,3 +344,34 @@ body.learn .pw [data-mk] svg{cursor:crosshair}
 /* [12-19 こあ「DAC プラグインの上セクションと下セクションの間が詰まって見える」] a plugin's body: its displays and its
    control sections stacked with room between them (each window's own wrapper was a plain block: no gap) */
 .pecho,.peq,.pcmp,.plim,.pdac,.pout{display:flex;flex-direction:column;gap:calc(16px*var(--fz,1))}
+/* ---------- [12-19 こあ] the instrument's plugin window (instwin.js): the side editor laid out wide ---------- */
+.iwb{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:calc(12px*var(--fz,1));scrollbar-width:thin;margin:-4px;padding:4px}
+.iwed{flex:none;border-radius:12px;overflow:visible}
+.iwed .devhd{border-radius:12px 12px 0 0}
+.iwed .devhd .nmIn{font-size:calc(21px*var(--fz,1))}
+.iwgrid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(330px,1fr);align-items:start}
+.iwgrid.one{grid-template-columns:1fr}
+.iwL{border-right:1px solid var(--line);min-width:0}
+.iwR{min-width:0}
+.iwgrid .mod{border-bottom:1px solid var(--line)}
+.iwgrid .iwL .mod:last-child,.iwgrid .iwR .mod:last-child{border-bottom:0}
+.iwed .knob{min-width:calc(50px*var(--fz,1))}
+.iwed .knob svg{width:calc(42px*var(--fz,1));height:calc(42px*var(--fz,1))}
+.iwed canvas.graph{height:calc(150px*var(--fz,1))!important}
+.iwed canvas.zones{height:calc(58px*var(--fz,1))}
+.iwsmp{flex:none;height:calc(420px*var(--fz,1));padding:10px;border-radius:12px;background:linear-gradient(180deg,rgba(255,255,255,.02),rgba(255,255,255,.005));border:1px solid rgba(255,255,255,.05)}
+.iwnone{flex:1;display:grid;place-items:center;color:#6d7786;font:600 calc(13px*var(--fz,1)) var(--ui);min-height:200px}
+.pw[data-id="inst"] .pwpow{display:none}
+/* the side panel's button that opens it */
+.devhd .iwbtn{width:30px;height:30px;border-radius:8px;color:#8b95a3}
+.devhd .iwbtn svg{width:16px;height:16px}
+.devhd .iwbtn.open,.devhd .iwbtn:hover{color:var(--acc);border-color:color-mix(in srgb,var(--acc) 55%,transparent)}
+/* the mixer's instrument slot on each channel strip (and its place on the buses) */
+.mxis{flex:none;margin-bottom:2px;padding-left:6px}
+.mxis i.sw{width:9px;height:9px;border-radius:3px;flex:none;background:#262d36;box-shadow:0 0 0 1px rgba(0,0,0,.5)}
+.mxis span{font:600 calc(10.5px*var(--fz,1)) var(--ui);letter-spacing:.02em;text-overflow:ellipsis}
+.mxis.ins::after{display:none}
+.mxis.ins{color:#dfe6ef}
+.mxis:not(.ins) span::before{content:none}
+.mxis:disabled{opacity:.4;cursor:default}
+.mxisp{flex:none;height:22px;margin-bottom:2px}
