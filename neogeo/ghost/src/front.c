@@ -25,7 +25,7 @@ void new_game(u8 gm) {
   load_stage(1); S.mode = M_PLAY;
   if (SCRTEST == 1) { S.mode = M_CONTINUE; S.t = 0; S.cs = 0; S.lives = 0; }
   else if (SCRTEST == 2) { S.score = 12340; game_over(); }
-  else if (SCRTEST == 3) { S.score = 123450; S.mode = M_GAMEOVER; S.t = 0; S.fin = 1; snd_stop(); snd_play(SONG_ENDING); }
+  else if (SCRTEST == 3) { S.score = 123450; S.mode = M_GAMEOVER; S.t = 0; S.fin = 1; snd_stop(); snd_play(SONG_FIN); }
   else { S.stage = SCRTEST >= 10 ? SCRTEST / 10 : 5; S.mode = M_MAP; S.t = 0; }
 #endif
 }
@@ -101,7 +101,7 @@ void step_story(void) {
     S.sp++; S.t = 0;
     if (S.sp >= np) {
       if (S.mode == M_OPENING) { S.stage = 0; load_stage(1); }
-      else if (easy()) { S.mode = M_GAMEOVER; S.t = 0; S.fin = 1; snd_play(SONG_ENDING); }
+      else if (easy()) { S.mode = M_GAMEOVER; S.t = 0; S.fin = 1; snd_play(SONG_FIN); }
       else { S.bonusRun = 1; S.caught0 = S.caught; load_stage(1); }   /* the parade, then the next round */
     }
   }

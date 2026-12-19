@@ -40,7 +40,7 @@ class Insp {
     let ft = 0; hd.onclick = e => { if (e.target.closest('input')) return; clearTimeout(ft); if (e.detail > 1) return; ft = setTimeout(() => { box.classList.toggle('fold'); this.fold[k] = box.classList.contains('fold') ? 1 : 0; try { localStorage.setItem(FOLD_KEY, JSON.stringify(this.fold)); } catch (e2) {} }, e.target.closest('.isub') ? 240 : 0); };
     const body = h('div', 'ibd'); box.append(hd, body); this.el.append(box);
     (this.secs || (this.secs = [])).push([b, hd, title]);
-    return { box, b, sub, body, set: (s, acc) => { sub.textContent = s || ''; if (acc) box.style.setProperty('--acc', acc); } };
+    return { box, b, sub, body, set: (s, acc, idle) => { sub.textContent = s || ''; if (acc) box.style.setProperty('--acc', acc); box.classList.toggle('idle', !!idle); } };
   }
   // a row: the label on the left, the control on the right
   row(B, lab, ...el) { const r = h('div', 'ir'), l = h('span', 'il', lab); l.title = lab; r.append(l, ...el); B.append(r); return r; }
@@ -142,7 +142,7 @@ class Insp {
     // [12-17 こあ「リージョン名：左側もトラックネームと同じ扱いで」] one region: its name (a double-click renames it, as the
     // track's), then its bars
     const rn = one ? CS.arr.regName(song, one.ch, one.Rg.R) : '';
-    this.rg.set(!list.length ? T('inspNone') : one ? rn : T('inspRegN', { n: list.length }), list.length && cols ? cols(list[0].ch) : 'var(--ac)');
+    this.rg.set(!list.length ? T('inspNone') : one ? rn : T('inspRegN', { n: list.length }), list.length && cols ? cols(list[0].ch) : 'var(--ac)', !list.length);
     const sp = this.rg.sub; sp.title = one ? T('inspRename') : ''; sp.ondblclick = null; sp.classList.toggle('nm', !!one);
     if (one) {
       sp.append(h('small', 'irb', (one.Rg.a + 1) + (one.Rg.e - one.Rg.a > 1 ? '–' + one.Rg.e : '')));
@@ -254,20 +254,22 @@ class Insp {
     const A = this.app, B = this.nt.body, S = A.S, sel = [...S.sel], c = A.chan(); B.innerHTML = '';
     // [12-17 こあ「ノートのカラーはその音源のカラーに」] the card in the colour of the notes' instrument (as in the roll)
     const I0 = sel.length ? A.P.insts[sel[0].i] : null;
-    this.nt.set(!sel.length ? T('inspNone') : sel.length === 1 ? A.rowName(sel[0].p) : T('inspNotes', { n: sel.length }), I0 && I0.color ? I0.color : c ? A.chipColor(c.chip) : null);
+    this.nt.set(!sel.length ? T('inspNone') : sel.length === 1 ? A.rowName(sel[0].p) : T('inspNotes', { n: sel.length }), I0 && I0.color ? I0.color : c ? A.chipColor(c.chip) : null, !sel.length);
     if (!sel.length) return;   // [12-17 こあ「この説明書きは不要」]
     const k = c.kind, lim = k === 'noise' ? 15 : CS.isDrumK(k) ? CS.drumN(k) - 1 : k === 'dpcm' ? CS.smpOf(A.P, c).length - 1 : 127;
     // pitch: moved together (drag, wheel, − +)
     let lo = 127, hi = 0; for (const n of sel) { lo = Math.min(lo, n.p); hi = Math.max(hi, n.p); }
     let base = null;
-    this.row(B, T('nPitch'), this.num({ val: 0, min: -lo, max: lim - hi, def: 0, px: 9, blank: false, fmt: v => (lo === hi ? A.rowName(lo + v) : A.rowName(lo + v) + '–' + A.rowName(hi + v)),
+    // [12-19 こあ] the pitch and where, as a readout at the top of the card (the settings below it)
+    const ro = h('div', 'irdo'); B.append(ro);
+    this.row(ro, T('nPitch'), this.num({ val: 0, min: -lo, max: lim - hi, def: 0, px: 9, blank: false, fmt: v => (lo === hi ? A.rowName(lo + v) : A.rowName(lo + v) + '–' + A.rowName(hi + v)),
       // typed: a name as shown (C#4, Db4, a drum's, a noise's #A or A), ±n semitones from where they are, or a number
       text: v => A.rowName(lo + v), parse: (t, now) => { const p = this.pitchIn(t, lim); return p.rel != null ? now + p.rel : p.abs != null ? p.abs - lo : null; },
       start: () => { base = sel.map(n => n.p); A.begin(); }, set: v => { sel.forEach((n, i) => { n.p = base[i] + v; }); A.touched(); },
       end: () => { A.commit(); A.panel.refresh(['note']); A.roll.dirty = true; } }));
     // where
     let t0 = Infinity, t1 = 0; for (const n of sel) { t0 = Math.min(t0, n.t); t1 = Math.max(t1, n.t); }
-    this.row(B, T('nPos'), h('span', 'itx', A.fmtPos(t0) + (t1 > t0 ? ' – ' + A.fmtPos(t1) : '')));
+    this.row(ro, T('nPos'), h('span', 'itx', A.fmtPos(t0) + (t1 > t0 ? ' – ' + A.fmtPos(t1) : '')));
     // and every setting of the notes (the side panel's note editor, here: inst.js renderNote)
     const nb = h('div', 'inote'); B.append(nb); A.panel.renderNote(nb);
     nb.querySelectorAll('.nf>span:first-child, .nvel>span').forEach(x => { x.title = x.textContent; });

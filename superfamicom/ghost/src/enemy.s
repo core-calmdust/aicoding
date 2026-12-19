@@ -1649,7 +1649,8 @@ EnBack:
 @bal:
   cmp #GK_BAL
   bne @frm
-  ; its string swings with sin(t / 15): 8 pictures, lit or not
+  ; its string swings with sin(t / 15): 8 pictures, lit or not; unlit on a dark stage, the ones in palettes 4-7 that
+  ; the dark's colour math reaches (gx.js 'bal|dk': palette 3 stayed bright in the dark)
   lda g_t,x
   ldy #22
   jsr MulUBw16
@@ -1657,12 +1658,23 @@ EnBack:
   adc #128
   xba
   and #7
+  tay
+  lda g_lit,x
+  bne @bll
+  lda st_flags
+  and #1
+  beq @bll
+  tya
+  clc
+  adc #GXF_BAL_DK0
+  bra @blp
+@bll: tya
   asl
   clc
   adc g_lit,x
   clc
   adc #GXF_BAL_TOP00
-  jsr GxPut
+@blp: jsr GxPut
   rtl
 @frm:
   cmp #GK_FRAME

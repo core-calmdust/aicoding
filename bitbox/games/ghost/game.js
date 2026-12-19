@@ -46,6 +46,8 @@ const OPENING = [
   { sc: 'train', l: ['TONIGHT MR. MIDNIGHT WOKE THE', 'OLD GHOST TRAIN, AND ITS GHOSTS', "RAN OFF WITH THE PARK'S LIGHTS!"] },
   { sc: 'lumi', l: ["STELLA TOOK GRANDPA'S FLASHLIGHT.", '"I\'LL BRING EVERY GHOST HOME,', 'AND LIGHT UP HIS PARK AGAIN!"'] },
 ];
+// THE END closes as its song ('fin', 768 frames, its last chord gone by ~795) does
+const FIN_T = 800;
 const ENDING = [
   { sc: 'lights', l: ['THE MANOR FELL WITH A SIGH.', 'ONE BY ONE, THE LIGHTS OF', "GRANDPA'S PARK CAME BACK ON."] },
   { sc: 'party', l: ['THE GHOSTS WERE NEVER BAD.', 'THEY ONLY WANTED TO RIDE.', 'SEE YOU AGAIN AT MIDNIGHT!'] },
@@ -1127,7 +1129,7 @@ const G = {
     jump(i, o) { const S = this.S; S.bonusRun = 0; S.bonusOut = 0; S.tut = null; S.stage = i; if (o.round) S.round = o.round; this.loadStage(true); },
     extra: [
       { l: 'BONUS STAGE', run(o) { this.newGame(o.mode); const S = this.S; if (o.round) S.round = o.round; S.stage = ST.count - 1; S.caught = 0; S.bonusRun = 1; S.caught0 = 0; this.loadStage(true); } },
-      { l: 'ENDING', run(o) { this.newGame(o.mode); const S = this.S; S.stage = ST.count - 1; this.loadStage(true); S.mode = 'ending'; S.t = 0; S.sp = 0; Chip.stop(); Chip.play('ending'); } },
+      { l: 'ENDING', run(o) { this.newGame(o.mode); const S = this.S; S.stage = ST.count - 1; this.loadStage(true); S.mode = 'ending'; S.t = 0; S.sp = 0; Chip.stop(); Chip.play('fin'); } },
     ],
   },
   newGame(gm) {
@@ -1192,7 +1194,7 @@ const G = {
     if (S.mode === 'continue') return this.stepContinue();
     if (S.mode === 'map') { S.frame++; if (S.t === 40 && S.stage > 0) Chip.sfx('battery'); if (S.t > 70 && S.t < 150 && S.t % 10 === 0) Chip.sfx('tick'); if (S.t === 150) Chip.sfx('cp'); if (S.t > 330 || (S.t > 40 && (IN.p('a') || IN.p('st')))) this.loadStage(true); return; }
     if (S.mode === 'opening' || S.mode === 'ending') return this.stepStory();
-    if (S.mode === 'gameover') { if (S.t > (S.fin ? 900 : 300) || (S.t > (S.fin ? 150 : 60) && (IN.p('a') || IN.p('st')))) this.afterGame(); return; }
+    if (S.mode === 'gameover') { if (S.t > (S.fin ? FIN_T : 300) || (S.t > (S.fin ? 150 : 60) && (IN.p('a') || IN.p('st')))) this.afterGame(); return; }
     S.frame++;
     this.stepFx();
     if (S.mode === 'intro') { this.stepCam(); if (S.t > 130 + this.nwE()) { S.mode = 'play'; S.t = 0; if (!S.tut && !(S.boss && S.boss.dead)) Chip.play(this.def().music); } return; }   // (the boss gone: the station is a second away, the jingle rings on into the clear's)
@@ -1898,7 +1900,7 @@ const G = {
     if (S.t > 90 && T.i < T.rows.length && S.t % 24 === 0) { const r = T.rows[T.i]; this.addScore(r[0] === 'TIME OVER' ? -r[3] : r[1] * r[2]); T.i++; Chip.sfx('tally'); }
     if (S.t > 90 + 24 * T.rows.length + 120 || (S.t > 120 && T.i >= T.rows.length && IN.p('a'))) {
       if (S.bonusRun) { S.bonusRun = 0; S.bonusOut = 0; S.round++; S.stage = 0; this.loadStage(true); return; }
-      if (S.stage + 1 >= ST.count) { S.mode = 'ending'; S.t = 0; S.sp = 0; Chip.stop(); Chip.play('ending'); return; }
+      if (S.stage + 1 >= ST.count) { S.mode = 'ending'; S.t = 0; S.sp = 0; Chip.stop(); Chip.play('fin'); return; }   // ('fin': the ending tune once, closing with the two panels)
       S.stage++;
       if (ST.MAP16) { S.mode = 'map'; S.t = 0; return; }   // the manor map first, then the next stage
       this.loadStage(true);
@@ -1915,7 +1917,7 @@ const G = {
       S.sp++; S.t = 0;
       if (S.sp >= panels.length) {
         if (S.mode === 'opening') { S.stage = 0; this.loadStage(true); }
-        else if (this.easy()) { S.mode = 'gameover'; S.t = 0; S.fin = 1; Chip.play('ending'); }
+        else if (this.easy()) { S.mode = 'gameover'; S.t = 0; S.fin = 1; Chip.play('fin'); }
         else { S.bonusRun = 1; S.caught0 = 0; this.loadStage(true); }   // the parade, then the next round (its catches from 0: loadStage clears S.caught)
       }
     }

@@ -210,7 +210,7 @@ StoryAfterTut:
 ; ---- StoryEnding: the two panels after the 16th stage (STAGE CLEAR's end); returns with the screen off ----
 StoryEnding:
   AI16
-  MUS MUS_ENDING
+  MUS MUS_FIN                ; (Chip.play('fin'): the ending tune once, its last chord dying away as the second panel turns)
   lda #4
   jsr StPlay
   lda #5
@@ -221,7 +221,7 @@ StoryEnding:
 ; ---- StoryTheEnd: EASY's THE END page after the ending (game.js drawTheEnd); returns with the screen off ----
 StoryTheEnd:
   AI16
-  MUS MUS_ENDING             ; (Chip.play('ending'))
+  MUS MUS_FIN                ; (Chip.play('fin'): it closes with the page, END_T)
   lda #6
   jsr StPlay
   jsr StOff

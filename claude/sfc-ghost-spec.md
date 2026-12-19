@@ -425,6 +425,7 @@ the card's length + 19 frames (+60 after a miss), as the browser's 130 + E.
   band of light adds (4, 5, 10) to BG1 / BG2 / OBJ palettes 4-7 inside a slanted window (the browser's lit '1' exactly;
   white stays white). The flash (t 96-98) loads the lit palette into BG 0 and OBJ 4. The fade is INIDISP 15/11/8/4/0.
 - The restart's jingle (after a miss, a continue) is song MUS_AGAIN, the browser's 'again' (bitbox-ghost-spec §10: the start jingle's ending alone, which ends inside the READY; こあ2 2026-12-18). With the boss gone StepIntro starts no stage song: the jingle rings on into the clear's.
+- The ending's two panels (StoryEnding) and EASY's THE END (StoryTheEnd) play MUS_FIN, the browser's 'fin' (bitbox-ghost-spec §10: the ending tune once, its last chord dying away as the scene closes; こあ2 2026-12-19). THE END lasts END_T = 800 frames (tools/story.js; was 900). The parade keeps MUS_ENDING on its loop.
 - The jingle is song MUS_BBLOGO, the arcade's bootsnd.js through the same converter (tools/sound.js; its instruments
   join the bank). Change bootsnd.js → pack again.
 - On leaving, every register it used is set back to 0 and VRAM / CGRAM / OAM cleared (the reset's state), so the title
@@ -457,6 +458,11 @@ the card's length + 19 frames (+60 after a miss), as the browser's 130 + E.
 - The ghosts on a dark stage are loaded from SPR_GHOSTS_PAL_DK (pack.js: their palettes at 0.8; play.s SprLoad,
   card.s CardPal0 pick it by st_flags 1), so they sink further into the dark than the walls and rails (こあ 2026-12-19
   「暗い面：敵はもう少し暗くて良いです」). In the light they are 0.8 of their colours.
+- The balloon over a balloon ghost is mostly 'u' / 'w', which only OBJ palette 3 (the arm's, with the extras' colours)
+  holds, and palettes 0-3 never take colour math: it glowed at full colour in the dark (こあ 2026-12-19「ピンクの風船だけ
+  暗さが弱い」). On a dark stage an unlit balloon is drawn from gx.js 'bal|dk0-7' (palettes 4-7 only; enemy.s EnBack),
+  and SPR_GHOSTS_PAL_DK has 'u' in palette 4's 'E' slot (only the sitter uses 'E'; pack.js throws if a ghost kind of a
+  dark stage ever does). Lit, it is in palette 5 as before. The browser needs nothing: its dark covers the balloon too.
 - The warning lamps by the broken rails (the browser opens a glow hole round a lamp in its lit half): LampDraw (things.s,
   CODE1) puts the lit head over the dimmed world's lamp as a sprite in the cart's palette 2: the checkpoint's knob tile
   (a disc r 2 of index 3, a glint of 6) is 'p' / '7' there; pack.js throws if the cart's palette stops matching.
