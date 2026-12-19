@@ -411,6 +411,7 @@ EnReset:
   bne :-
   sta f:hz_q
   sta f:hz_q+2
+  sta f:d_apk                ; (ARCADE's peekaboo waiting near a BIG JUMP: gone with the miss; mode.s)
   rtl
 
 ; GxCardEnd (CardEnd2): the card borrowed the tiles past the pool: load them again over the next frames

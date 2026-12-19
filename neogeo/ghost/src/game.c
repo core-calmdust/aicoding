@@ -74,7 +74,7 @@ void spawn_at(fx x) {
   { fx ty = S.C.y - FXI(140); if (ty > FXI(L->H - PH)) ty = FXI(L->H - PH); if (ty < 0) ty = 0; S.camy = ty; }
   S.ngh = 0; S.nfx = 0; S.npop = 0; S.nsh = 0; S.flash = 0; S.shake = 0;
   S.wi = 0; while (S.wi < L->nwave && FXI(L->waves[S.wi].x) < x + FXI(260)) S.wi++;
-  S.cogQ = 0; S.shellQ = 0; path_reset();
+  S.cogQ = 0; S.shellQ = 0; S.pkW = 0; path_reset();
   S.aim = AIM_N; S.lit = 0; S.chain = 0; S.litT = 0; if (S.bat < FXI(60)) S.bat = FXI(60); S.tchain = 0; S.tchainT = 0; S.dead = 0;
   if (S.hasBoss && !S.boss.dead) boss_reset();
 }
@@ -634,8 +634,13 @@ static void step_play(void) {
   /* the hazards waiting for a fair moment (looked for every 4th frame: a look rides the cart 150 frames ahead) */
   if (S.cogQ && !(S.frame & 3)) { if (cog_launch()) { S.cogQ--; S.cogQt = 0; snd_sfx(SFX_TOSS); } else if ((S.cogQt += 4) > 240) S.cogQ = 0; }
   if (S.shellQ && (S.frame & 3) == 2) { if (shell_launch()) { S.shellQ--; S.shellQt = 0; snd_sfx(SFX_SPIT); } else if ((S.shellQt += 4) > 240) S.shellQ = 0; }
-  if (S.gm == GM_ARCADE && !S.hasBoss && !S.bonusRun && S.frame % 420 == 210 && (!L->goal || C->x < FXI(L->goal - 400))) {
-    Wave w; memset(&w, 0, sizeof w); w.k = WK_PEEK; w.y = FINT(S.camy) + 40 + (s16)((rng() >> 16) * 80 >> 16); spawn_wave(&w, 255);
+  /* ARCADE's extra peekaboo every 420 frames; near a BIG JUMP (520 px before its lip to 260 past it = its sign − 320 … + 460) it
+     waits, so it does not meet the cart on the run-up or in the air (game.js S.pkW) */
+  if (S.gm == GM_ARCADE && !S.hasBoss && !S.bonusRun) {
+    if (S.frame % 420 == 210) S.pkW = 1;
+    if (S.pkW && L->goal && C->x >= FXI(L->goal - 400)) S.pkW = 0;
+    if (S.pkW) { u8 i, near = 0; s16 cx = FINT(C->x); for (i = 0; i < L->ndash; i++) { s16 d = cx - L->dashes[i].x; if (d > -320 && d < 460) near = 1; }
+      if (!near) { Wave w; S.pkW = 0; memset(&w, 0, sizeof w); w.k = WK_PEEK; w.y = FINT(S.camy) + 40 + (s16)((rng() >> 16) * 80 >> 16); spawn_wave(&w, 255); } }
   }
   /* the boss */
   if (L->boss && !S.hasBoss && C->x >= FXI(L->bossX)) boss_start();
