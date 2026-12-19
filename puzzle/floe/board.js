@@ -243,7 +243,8 @@ function create(cv, opts) {
     dpr = Math.min(window.devicePixelRatio || 1, 3);
     cv.width = Math.max(1, Math.round(W * dpr)); cv.height = Math.max(1, Math.round(H * dpr));
     placeW(); wcv.width = cv.width; wcv.height = cv.height;
-    if (!P || W < 24 || H < 24) return;
+    if (!P || W < 24 || H < 24) { if (window.__dbg) window.__dbg('layout skip ' + W + 'x' + H + ' ' + !!P); if (P && !opts.mini && (layout.tries = (layout.tries || 0) + 1) < 60) requestAnimationFrame(() => layout()); return; }
+    layout.tries = 0;
     layout.n = (layout.n || 0) + 1;
     let top = 0, bot = 0, pad;
     if (!opts.mini && opts.frame && opts.frame() && fixOn) { top = Math.min(fixTop, H * .3); pad = 2; cell = fitCell(P, W - pad * 2, H - top - pad * 2, fixCap || 1e9); }

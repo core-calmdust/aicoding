@@ -7,7 +7,7 @@
 if (/[?&]dbg/.test(location.search)) { const out = m => { let p = document.getElementById('dbgOut'); if (!p) { p = document.createElement('pre'); p.id = 'dbgOut'; p.style.cssText = 'position:fixed;left:0;bottom:0;z-index:99999;max-height:40vh;overflow:auto;background:#300;color:#fff;font:11px monospace;margin:0;padding:4px;white-space:pre-wrap'; document.body.appendChild(p); } p.textContent += m + '\n'; };
   window.addEventListener('error', e => out('ERR ' + e.message + ' @' + (e.filename || '').split('/').pop() + ':' + e.lineno + ':' + e.colno));
   window.addEventListener('unhandledrejection', e => out('REJ ' + (e.reason && (e.reason.stack || e.reason))));
-  const ce = console.error; console.error = (...a) => { out('CE ' + a.map(x => x && x.stack || String(x)).join(' ')); ce.apply(console, a); }; }   // DBG
+  const ce = console.error; console.error = (...a) => { if (!/firebase/i.test(String(a[0]))) out('CE ' + a.map(x => x && x.stack || String(x)).join(' ')); ce.apply(console, a); }; window.__dbg = out; }   // DBG
 const HE = window.FloeEngine, HB = window.FloeBoard, SND = window.FloeSound, I = window.FLOE_I18N;
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -900,7 +900,7 @@ function setupPlay(P, head) {
   $('#pRule').hidden = !vk;
   if (G.mode === 'daily' && vk && !DB.vseen[vk]) { DB.vseen[vk] = 1; save(); setTimeout(() => vTutor(vk), 380); }
   const sc = HB.SCENES[G.scene] ? G.scene : 'noon'; G.opt = P.o || 0; board.setTheme(sc); $('#play').style.setProperty('--hfb', HB.SCENES[sc].bg); document.body.style.setProperty('--hfb', HB.SCENES[sc].bg);
-  G.bp = P; board.setPalette(G.pal); if (SND.setTheme) SND.setTheme(G.pal, G.snd); showPal(G.pal); requestAnimationFrame(() => { if (G && G.bp === P) { const st = restoreCur(P); fitFrame(P); board.load(P, st || undefined); startTimer(); } updCtl(); updMoves(); tick(); });
+  G.bp = P; board.setPalette(G.pal); if (SND.setTheme) SND.setTheme(G.pal, G.snd); showPal(G.pal); requestAnimationFrame(() => { try { if (G && G.bp === P) { const st = restoreCur(P); fitFrame(P); board.load(P, st || undefined); startTimer(); } updCtl(); updMoves(); tick(); } catch (e) { console.error(e); } });
   $('#pTime').textContent = G.tl ? fmt(G.tl).replace(/\.\d$/, '') : '0:00'; requestAnimationFrame(vChip);
   $('#cUndo').classList.remove('pulse');
   // a rule seen for the first time: a card that explains it
