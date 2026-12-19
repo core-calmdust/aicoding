@@ -52,6 +52,15 @@ const MOTIF = {
       else if (d === 'L') s += `<circle cx="${cx}" cy="${cy}" r="6.5"/><g stroke="#000" stroke-width="2.4" stroke-linecap="round">${[0, 1, 2, 3, 4, 5, 6, 7].map(k => { const a = k * .785, c = Math.cos(a), n = Math.sin(a); return `<path d="M${(cx + c * 8.5).toFixed(1)} ${(cy + n * 8.5).toFixed(1)}L${(cx + c * 11).toFixed(1)} ${(cy + n * 11).toFixed(1)}"/>`; }).join('')}</g>`;
     })); return s + '</g>'; })(),
   // もりのキャンプ場: a corner of the meadow — trees, the tent pitched beside each, and the crosses between
+  // ペンギンすべり: the ice in cells, crates slid into holes (plugged planks), open holes, rocks, and a crate's slide line
+  floe: (() => { const D = ['.o..B.', 'B..r.o', '..=..B', 'o.B..r']; let s = '<g fill="none" stroke="#000" stroke-width="1.2" opacity=".35">';
+    for (let i = 0; i <= 6; i++) s += `<path d="M${12 + i * 26} 4V108"/>`; for (let j = 0; j <= 4; j++) s += `<path d="M12 ${4 + j * 26}H168"/>`; s += '</g><g>';
+    D.forEach((r, y) => [...r].forEach((d, x) => { const X = 12 + x * 26, Y = 4 + y * 26, cx = X + 13, cy = Y + 13;
+      if (d === 'B') s += `<rect x="${X + 4}" y="${Y + 4}" width="18" height="18" rx="2.5"/><path d="M${X + 7} ${Y + 21}L${X + 19} ${Y + 5}" stroke="#fff" stroke-width="2.4"/>`;
+      else if (d === 'o') s += `<circle cx="${cx}" cy="${cy}" r="9" fill="none" stroke="#000" stroke-width="3"/><circle cx="${cx}" cy="${cy}" r="4.5"/>`;
+      else if (d === '=') s += `<path d="M${X + 5} ${Y + 9}H${X + 21}M${X + 5} ${Y + 13}H${X + 21}M${X + 5} ${Y + 17}H${X + 21}" fill="none" stroke="#000" stroke-width="2.4" stroke-linecap="round"/>`;
+      else if (d === 'r') s += `<path d="M${X + 5} ${Y + 20}C${X + 4} ${Y + 10} ${X + 10} ${Y + 5} ${X + 15} ${Y + 6}S${X + 23} ${Y + 14} ${X + 21} ${Y + 20}Z"/>`; }));
+    return s + '<path d="M38 69H140" fill="none" stroke="#000" stroke-width="2" stroke-dasharray="2 5" stroke-linecap="round"/></g>'; })(),
   camp: (() => { const D = ['.T^..T', 'x.T.^.', '^...x.', 'T.^T..']; let s = '<g fill="none" stroke="#000" stroke-width="1.2" opacity=".45">';
     for (let i = 0; i <= 6; i++) s += `<path d="M${12 + i * 26} 4V108"/>`; for (let j = 0; j <= 4; j++) s += `<path d="M12 ${4 + j * 26}H168"/>`; s += '</g><g>';
     D.forEach((r, y) => [...r].forEach((d, x) => { const X = 12 + x * 26, Y = 4 + y * 26, cx = X + 13;
@@ -319,6 +328,10 @@ const S7 = {
     + [...Array(n)].map((_, k) => { const a = Math.PI * (1.08 + k * .168), c = Math.cos(a), m = Math.sin(a); return `<path d="M${(20 + c * 11).toFixed(1)} ${(21 + m * 11).toFixed(1)}L${(20 + c * 16.5).toFixed(1)} ${(21 + m * 16.5).toFixed(1)}" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>`; }).join(''))
     .concat(['<rect x="6" y="12" width="28" height="22" rx="2" fill="none" stroke="currentColor" stroke-width="2.6"/><rect x="10.5" y="16.5" width="19" height="13" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M12 28l5-6 3.5 3.5 2.5-2.5 5 5Z" fill="currentColor"/><circle cx="24.5" cy="20.5" r="1.8" fill="currentColor"/><path d="M12 10 13.5 3.5l4 4 2.5-5 2.5 5 4-4 1.5 6.5Z" fill="currentColor"/>']),
   // もりのキャンプ場: a little tent that gains a tree beside it each day; the seventh a tent and its campfire under a crown
+  // ペンギンすべり: a crate sliding toward a hole, a hole plugged each day (the dots); the seventh a penguin under a crown
+  floe: [1, 2, 3, 4, 5, 6].map(n => `<rect x="8" y="14" width="15" height="15" rx="2" ${SW}/><path d="M10.5 26.5 20.5 16.5" ${SW} stroke-width="2"/><path d="M26 21.5h4" ${SW} stroke-width="2" stroke-dasharray="1.5 3"/><circle cx="34" cy="21.5" r="3.6" ${SW} stroke-width="2.2"/>`
+    + [[8, 7], [15, 7], [22, 7], [8, 36], [15, 36], [22, 36]].slice(0, n).map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.2" fill="currentColor"/>`).join(''))
+    .concat(['<path d="M20 12c-6 0-9 5-9 12 0 6 3 10 9 10s9-4 9-10c0-7-3-12-9-12Z" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M20 17c-3 0-4.5 3-4.5 7.5S17 32 20 32s4.5-3 4.5-7.5S23 17 20 17Z" fill="currentColor" opacity=".35"/><path d="M18.5 21.5 20 23l1.5-1.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M11.5 22 8 26M28.5 22 32 26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M14 9.5 15.5 3l4 3.6L21 2l1.5 4.6 4-3.6L28 9.5Z" fill="currentColor"/>']),
   camp: [1, 2, 3, 4, 5, 6].map(n => `<path d="M20 12 30 31H10Z" ${SW}/><path d="M20 19 23.4 31h-6.8Z" fill="currentColor"/><path d="M6 33h28" ${SW} stroke-width="2"/>`
     + [[5, 21], [35, 21], [5, 10], [35, 10], [12, 5], [28, 5]].slice(0, n).map(([x, y]) => `<path d="M${x} ${y - 4.5}l3.4 6.2h-1.9l2.4 4h-7.8l2.4-4h-1.9Z" fill="currentColor"/>`).join(''))
     .concat(['<path d="M14 11 24 28H4Z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M14 18l3 10h-6Z" fill="currentColor"/><path d="M31 21c-3.4 2.4-3.6 5.2-1.4 7.4-3.8-.4-5.2-4.6-2-7.8.4 1.6 1.4 2 2 1.6-.4-1.6.4-3.2 1.4-1.2Z" fill="currentColor"/><path d="M25 31.5h10M26.5 29.5l7 4M33.5 29.5l-7 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M3 34h34" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M13 8.5 14.5 2l4 3.6L20 1l1.5 4.6 4-3.6 1.5 6.5Z" fill="currentColor"/>']),
@@ -363,20 +376,21 @@ const INK = {
   sumcross: ['#d0543d', '#e0825f', '#3d86c6', '#3fae5c', '#8a73d6', '#c94b74', '#e0a41c'],
   quilt: ['#c98712', '#d9603b', '#5b8a5a', '#3e6aa8', '#c0587a', '#8a6bb5', '#e0a41c'],
   gallery: ['#d9822b', '#c0563a', '#4f7fa8', '#5f9a4a', '#8a5fc0', '#a8834f', '#e0a41c'],
+  floe: ['#3f9ccb', '#5bb7e0', '#a8743f', '#2f6e8a', '#e0702e', '#7fc8d6', '#e0a41c'],
   camp: ['#4e8a3a', '#6f9a3a', '#e0702e', '#3f8a6a', '#9a6a3c', '#2f6e8a', '#e0a41c'],
   pearl: ['#a8545f', '#c27a5a', '#6f8f86', '#4f6fa0', '#9a5f8f', '#b0866a', '#e0a41c'],
   potion: ['#a05cc9', '#e0483e', '#2f9e5c', '#3b5bd3', '#f08c27', '#22b3ab', '#e0a41c'],
   bars: ['#5f584d', '#5f584d', '#5f584d', '#5f584d', '#5f584d', '#5f584d', '#d39612'],
 };
 // how the days are linked: the game's own line
-const LINK = { hito: 'line', hashi: 'bridge', quilt: 'dash', pearl: 'dots', potion: 'dots', gallery: 'dots', camp: 'dash', zeroone: 'dots', sumcross: 'plus', loop: 'dash', hive: 'dots', void: 'stars', cross: 'plus', sudoku: 'dash', pop: 'zig', bars: 'none' };
+const LINK = { hito: 'line', hashi: 'bridge', quilt: 'dash', pearl: 'dots', potion: 'dots', gallery: 'dots', camp: 'dash', floe: 'dash', zeroone: 'dots', sumcross: 'plus', loop: 'dash', hive: 'dots', void: 'stars', cross: 'plus', sudoku: 'dash', pop: 'zig', bars: 'none' };
 function stamps(o) {
   const th = S7[o.theme] ? o.theme : 'hito', S = S7[th], C = INK[th], k = o.k;
   const cell = (c, i) => { const st = i < k ? 'done' : i === k ? (o.done ? 'done now' : 'now') : 'later';
     return `<div class="sbc ${st}${i === 6 ? ' sb7' : ''}" style="--sbi:${C[i]}"><small>${o.label(i)}</small><span class="sbm"><svg viewBox="0 0 40 40" aria-hidden="true">${S[i]}</svg></span><span class="sbv">${o.COIN}<b class="num">${o.fmtN(c)}</b></span>${i < 6 && i !== 3 ? `<i class="sbl sbl-${LINK[th]}${i < k ? ' on' : ''}"></i>` : ''}</div>`; };
   return `<div class="sbk sbk-${th}" style="--mo:${motifUrl(MO[th] || th)}"><svg class="sbf" aria-hidden="true"><filter id="sbkInk" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" result="d"/><feComponentTransfer in="n" result="m"><feFuncA type="discrete" tableValues="1 1 1 1 1 0 1 1 1 1 1 1"/></feComponentTransfer><feComposite in="d" in2="m" operator="in"/></filter></svg>${o.days.map(cell).join('')}</div>`;
 }
-const MO = { hito: 'hito', hashi: 'hashi', quilt: 'quilt', pearl: 'pearl', potion: 'potion', gallery: 'gallery', camp: 'camp', zeroone: 'zeroone', sumcross: 'sumcross', loop: 'loop', hive: 'hive', void: 'void', cross: 'cross', sudoku: 'sudoku', pop: 'pop', bars: 'bars' };
+const MO = { hito: 'hito', hashi: 'hashi', quilt: 'quilt', pearl: 'pearl', potion: 'potion', gallery: 'gallery', camp: 'camp', floe: 'floe', zeroone: 'zeroone', sumcross: 'sumcross', loop: 'loop', hive: 'hive', void: 'void', cross: 'cross', sudoku: 'sudoku', pop: 'pop', bars: 'bars' };
 
 /* ランキング（2026-12-11 ユーザー「ポータルのランキングボックスが他と比べると貧弱なので、デザイン性が高い物にしてください」）
    実績と同じ2ペイン：左に見出し・タブ（色タイル＋自分の順位）・「あなた」の札（名前がまだなら参加の欄）、右に選んだタブの帯

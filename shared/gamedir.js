@@ -92,5 +92,6 @@ window.GameDir = (function (M) { return function (id) { return Object.prototype.
   'reversi': 'board/reversi',
   'shogi': 'board/shogi',
   'camp': 'puzzle/camp',
+  'floe': 'puzzle/floe',
   /*MOVED-END*/
 });
