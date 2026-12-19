@@ -549,6 +549,30 @@ const mkEnd = t16 => ({
   echo: [['V1', 'P1', t16 + 4, 7, 0, 'vecho']],
 });
 const entry = mkEnd(8), ending = mkEnd(6);
+/* FIN — the same tune once through for the ending's two story panels and EASY's THE END, closing instead of looping
+   (こあ2 2026-12-19「ループしてつながるような感じ…シーンの終わり目と一緒に終わるような形に（曲調はそのままで、最後だけ）」):
+   bars 1-6 as the ending's; bar 7's drum fill now leads into the close; bar 8 lands on A with a crash, the lead runs up the
+   A chord to the high A, and the whole chord (lead, its echo, the shimmer, the pad) dies away over a beat and a half
+   into the 9th bar's silence: gone by frame ~795, as the panels turn (798) and THE END closes (800).
+   The parade keeps 'ending' on its loop. */
+const fade = (from, n) => { const out = []; for (let k = 0; k < n; k++) out.push(Math.max(0, Math.round(from * (1 - (k + 1) / n)))); return out; };
+ins('leadZ', { vol: [13, 15, 14, 13, 12, 12, 11, 11, 11, 10, 10].concat(fade(10, 58)), duty: DSWEEP, dutyLoop: 5 });
+ins('vechoZ', { vol: [9, 10, 9, 9, 8].concat(fade(8, 56)), duty: [1] });
+ins('fw_Mz', { vol: [12, 11, 10, 10, 9, 9, 9, 8].concat(fade(8, 62)), arp: FARPW.M, arpLoop: 0, duty: [2, 2, 1] });
+ins('vpadZ', { vol: [2, 4, 6, 7, 8].concat(Array(45).fill(8), fade(8, 68)), duty: [5] });
+const FN7 = 'A F#m D E A F#m D|E';
+const fnP1_7 = enP1.replace(/\| o5 @leadD a2 r2 \|$/, '|');
+if (fnP1_7 === enP1) throw new Error('fin: the ending tune\'s last bar moved');
+const fnP1 = fnP1_7 + ' @lead o5 a4 e16 a16 o6 c+16 e16 @leadZ a2 | ^4 r2. |';
+const fin = {
+  t16: 6, loop: false,
+  P1: fnP1,
+  P2: accomp(FN7, ['0123432101234321'], { base: 57, vol: 7, mask: leadMask(fnP1, 6, 112), scale: A_MAJ }) + ' @fw_M v9 =57 4 r4 @fw_Mz v10 =57 2 | ^4 r2.',
+  T: '@tbass q8 ' + bassline(FN7, ['1-1-8-8-1-1-8-8-', '8-5-3-1-8-5-1-a-'], 33) + ' =33 4 r8 =40 16 =44 16 =45 4. r8 | r1',
+  V2: '@vpad ' + guide(FN7, '1-------1-------', 64, 8) + ' @vpadZ v8 =61 1 | ^4 r2.',
+  drums: '[k8 h8 s8 h8 k8 k8 s8 h8]6 k8 h8 s8 h8 k8 s16 s16 S8 S16 S16 | k+c4 s16 s16 s16 s16 k+c2 | r1',
+  echo: [['V1', 'P1', 10, 7, 0, 'vecho', { leadZ: 'vechoZ' }]],
+};
 
 /* ---------------- sound effects ---------------- */
 const SFX = {
@@ -598,5 +622,5 @@ const SFX = {
 const PENT = [0, 3, 5, 7, 10, 12, 15, 17, 19, 22, 24, 27];
 for (let i = 0; i < 12; i++) SFX['tk' + i] = { A: `@scoin =${81 + PENT[i]} 2 =${88 + PENT[i]} 6`, pri: 1 };
 
-window.GhostMusic = { insts: I, songs: { title, story, start, again, st1, st2, st3, st4, st5, boss, clear, miss, over, entry, ending }, sfx: SFX };
+window.GhostMusic = { insts: I, songs: { title, story, start, again, st1, st2, st3, st4, st5, boss, clear, miss, over, entry, ending, fin }, sfx: SFX };
 })();

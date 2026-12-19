@@ -750,7 +750,7 @@ static void step_clear(void) {
     T->i++; snd_sfx(SFX_TALLY); }
   if (S.t > 90 + 24 * T->n + 120 || (S.t > 120 && T->i >= T->n && (pad_p & B_JUMP))) {
     if (S.bonusRun) { S.bonusRun = 0; S.bonusOut = 0; S.round++; S.stage = 0; load_stage(1); return; }
-    if (S.stage + 1 >= N_STAGES) { S.mode = M_ENDING; S.t = 0; S.sp = 0; snd_stop(); snd_play(SONG_ENDING); return; }
+    if (S.stage + 1 >= N_STAGES) { S.mode = M_ENDING; S.t = 0; S.sp = 0; snd_stop(); snd_play(SONG_FIN); return; }
     S.stage++;
     S.mode = M_MAP; S.t = 0;
   }
@@ -778,7 +778,7 @@ void game_step(void) {
     return;
   case M_OPENING: case M_ENDING: step_story(); return;
   case M_GAMEOVER:
-    if (S.t > (S.fin ? 900 : 300) || (S.t > (S.fin ? 150 : 60) && (pad_p & (B_JUMP | B_ST)))) after_game();
+    if (S.t > (S.fin ? 800 : 300) || (S.t > (S.fin ? 150 : 60) && (pad_p & (B_JUMP | B_ST)))) after_game();
     return;
   }
   S.frame++;
