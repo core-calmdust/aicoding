@@ -504,6 +504,42 @@ const palace = {
 };
 
 /* =====================================================================================================
+   OPENING — the palace theme once through for the opening's four panels, closing with them instead of looping
+   (こあ2 2026-12-19「OP曲をOP中に終わるような感じの構成に」). Each panel is one 4-bar phrase, 384 frames (game.js OP_T):
+     bite  bars 1-4   A's first half, tiptoeing: the staccato lead, rim and low toms, the bass and saw plucked
+     king  bars 5-8   A's second half at full voice: a crash and the drums come in as the hall flashes red
+     deal  bars 9-12  B's first half (Ab Bb Gm Cm), the saw doubling the tune: it lands on C minor
+     sign  bars 13-16 B's second half turned to close: Ab Bb, the G run up (a fill under it), and C minor on the
+                      last bar's downbeat with a crash; the lead jumps up the chord to the high C and everything is
+                      gone by frame ~1517, before the panel turns (1536) and the stage's start jingle comes in.
+   The ending's throne (and the last stage) keep 'palace' on its loop.
+   ===================================================================================================== */
+const opBar = plA.split('|').concat(plB.split('|')).map(b => b.trim()).filter(Boolean).map(b => b + ' |');   // the 16 bars of A and B
+const opA1 = opBar.slice(0, 4).join(' '), opA2 = opBar.slice(4, 8).join(' '), opB1 = opBar.slice(8, 12).join(' '), opB2 = opBar.slice(12, 15).join(' ');
+const OP_C1 = 'Cm Ab Fm G', OP_C2 = 'Cm Ab Bdim|G Cm', OP_C3 = 'Ab Bb Gm Cm', OP_C4 = 'Ab Bb G';   // bar 16 (C minor) is written out by hand
+const OP15 = [OP_C1, OP_C2, OP_C3, OP_C4].join(' ');
+const opP1 = express('@leadS v12 ~3,6 ' + opA1 + ' @lead v14 ' + opA2 + ' @lead v14 ' + opB1 + ' @lead v14 ' + opB2) +
+  ' @leadG v14 o6 c8 @lead o5 g16 o6 c16 e-16 g16 @leadD o7 c4. r4';
+const opening = {
+  t16: 6, loop: false,
+  P1: opP1,
+  P2: accomp(OP15, sec([[4, ['0..0..0.5..5..5.', '0..0..0.5.4.3.2.']], [4, ['0-2-1-3-2-4-3-5-', '0123454321012345']], [4, ['F---F--.F-F-F---', 'F-F-F--.F---F-F-']], [3, ['0-2-1-3-2-4-3-5-', '0123454321012345', '0123454321012345']]]),
+    { base: 48, vol: 7, mask: leadMask(opP1, 6, 15 * 16), scale: C_HMIN }) + ' @fa_m v10 =60 2. r4',
+  T: '@tbass q8 ' + bassline(OP15, sec([[4, ['1.1.1.1.8.8.8.8.', '8.8.5.5.3.3.1.a.']], [4, ['1-1-8-1-1-1-8-a-', '8-5-3-1-5-1-a-b-']], [4, ['1-8-1-8-5-8-1-a-', '8-5-3-1-8-5-1-a-']], [3, ['1-8-1-8-5-8-1-a-', '8-5-3-1-8-5-1-a-', '1-1-8-8-5-5-3-a-']]]), 34) +
+     ' =36 2. r4',
+  V1: '',
+  V2: '@vpad ' + guide(OP_C1 + ' ' + OP_C2, '1-------1-------', 60, 8) + ' @vlead v10 ' + opB1.replace(/o6/g, 'o5').replace(/o5 ([a-g])/g, 'o4 $1').replace(/o4 ([a-g][+-]?[0-9.]* ?)o4/g, 'o4 $1o4') +
+      ' @vpad ' + guide(OP_C4, '1-------1-------', 60, 8) + ' @vpad v9 =63 2. r4',
+  S: '@sstab v10 ' + gen(OP_C1, '1...1...1..1.1..', 46) + ' @sbass v11 ' + bassline(OP_C2, ['1.11.11.8.88.88.', '8.55.33.1.11.5a.'], 46) +
+     ' @slead v9 ~3,6 ' + opB1.replace(/o6/g, 'o4X').replace(/o5/g, 'o3').replace(/o4X/g, 'o4') + ' @sbass v11 ' + bassline(OP_C4, ['1.11.11.8.88.88.', '8.55.33.1.11.5a.'], 46) + ' @sstab v11 =48 4 r4 r2',
+  drums: '[T8 r8 x8 r8 T8 T8 x8 r8]3 T8 t8 u8 t8 s16 s16 S16 S16 S8 S8 |' +
+    'k+c8 h8 s8 h8 k8 k8 s8 h8 | [k8 h8 s8 h8 k8 k8 s8 o8]2 k8 h8 s8 h8 s16 s16 S16 S16 S8 c8 |' +
+    '[k8 g16 g16 s8 h8 k16 k16 h8 s8 o8]3 k8 h8 s8 h8 R4 S8 c8 |' +
+    '[k8 h8 s8 h8 k8 k8 s8 h8]2 k8 h8 s8 h8 s16 s16 S16 S16 S16 S16 S8 | k+c4 r4 r2',
+  echo: [['V1', 'P1', 10, 6, 0, 'vecho']],
+};
+
+/* =====================================================================================================
    BONUS STAGE — "Moon Bridge" (A major, 180 bpm). A short, bright loop for the 35 seconds.   intro 1 · A 8 · B 8 → A
    ===================================================================================================== */
 const A_MAJ = [9, 11, 1, 2, 4, 6, 8];
@@ -641,5 +677,5 @@ Object.assign(SFX, {
   boom: { B: '@sslam v10 =50 10', N: '@scrash #13 3 @scrackle v9 #2 20', pri: 1 },   // and bursting
 });
 
-window.MochiMusic = { insts: I, songs: { title, start, st1, st2, st3, shrine, palace, bonus, clear, miss, over, entry, allclear }, sfx: SFX };
+window.MochiMusic = { insts: I, songs: { title, start, st1, st2, st3, shrine, palace, opening, bonus, clear, miss, over, entry, allclear }, sfx: SFX };
 })();

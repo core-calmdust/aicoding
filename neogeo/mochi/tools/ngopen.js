@@ -132,7 +132,8 @@ module.exports = function (X) {
     const im = img(w, h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) im.px[y][x] = c.get(x, y); zf[name] = { f: N.addFrame('op_z_' + name, im, 0, 0, null, { whole: true }), w, h }; } return zf[name]; };
 
   const lines = (sc, lang) => lang === 'ja' ? JA[OPENING[sc].sc] : OPENING[sc].l;
-  const TMAX = [0, 1, 2, 3].map(sc => Math.max(...['en', 'ja'].map(l => lines(sc, l).join('').length * 2 + 20)) + 202);
+  // a panel lasts its phrase of the opening's song (src/story.c OP_NG_T: 379 frames in every language), and a few to spare
+  const TMAX = [0, 1, 2, 3].map(() => 379 + 2);
   const out = { pic: [], dc: [], dt: [], st: [], T: TMAX };
   const ret = { pic: out.pic };
   let bad = [], mism = [];

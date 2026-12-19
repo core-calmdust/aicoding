@@ -75,6 +75,11 @@ const SECTIONS = {
   st3:      { P1: ['lead', 'koto', 'square', 'lead'], P2: ['arp', 'bell', 'arp', 'bell'] },
   shrine:   { P1: ['koto', 'shaku', 'lead', 'organ'], P2: ['bell', 'arp', 'bell', 'arp'], V2: ['pad', 'pad', 'organ', 'pad'] },
   palace:   { P1: ['lead', 'organ', 'square', 'lead'], P2: ['arp', 'bell', 'arp', 'koto'], V2: ['pad', 'organ', 'pad', 'pad'] },
+  // the opening (the palace theme's A and B once through, tools/opslice.js: one 4-bar phrase a panel) as the palace's first two sections
+  op1:      { P1: ['lead'], P2: ['arp'], V2: ['pad'] },
+  op2:      { P1: ['lead'], P2: ['arp'], V2: ['pad'] },
+  op3:      { P1: ['organ'], P2: ['bell'], V2: ['organ'] },
+  op4:      { P1: ['organ'], P2: ['bell'], V2: ['organ'] },
   bonus:    { P1: ['square', 'lead'], P2: ['arp', 'bell'] },
   entry:    { P1: ['epl', 'organ'] },
   allclear: { P1: ['lead', 'organ'] },
@@ -88,6 +93,10 @@ const EXTRA = {
   st3:    { harm: ['vlead', 8], spark: ['vpluck', 7] },
   shrine: { harm: ['vlead', 8], spark: ['vpluck', 7] },
   palace: { harm: ['vlead', 8], spark: ['vpluck', 7] },
+  op1: { harm: ['vlead', 8], spark: ['vpluck', 7] },
+  op2: { harm: ['vlead', 8], spark: ['vpluck', 7] },
+  op3: { harm: ['vlead', 8], spark: ['vpluck', 7] },
+  op4: { harm: ['vlead', 8], spark: ['vpluck', 7] },
   bonus:  { harm: ['vlead', 8], spark: ['vpluck', 7] },
 };
 // songs whose fast chord arpeggios become arpeggio phrases (16th notes in one register, voice-led), and each song's
@@ -95,7 +104,7 @@ const EXTRA = {
 // phrase sits about 3 dB under that song's melody (こあ 2026-12-12「主旋律とアルペジオの音量が逆転」: the melody's
 // voice and level differ from song to song, so one level for all does not work); the short jingles keep their fast
 // arpeggios at the browser's balance (the chord voice's level, about 7 dB under the melody)
-const PHRASE = { title: 1.8, st1: -0.7, st2: 4.0, st3: 6.0, shrine: 0.3, palace: 2.8, bonus: 3.0 };
+const PHRASE = { title: 1.8, st1: -0.7, st2: 4.0, st3: 6.0, shrine: 0.3, palace: 2.8, op1: 2.8, op2: 2.8, op3: 2.8, op4: 2.8, bonus: 3.0 };
 // ---- the arrangement's motion over time (こあ 2026-12-12「FM音源を使いこなしてるとは思えず、Falcomの曲のように時間軸に
 // よってサウンドに変化がある感じが欲しい」): every 8-bar section has an intensity 0..3, and each FM channel moves with it —
 //   lead   the tone opens over the section (its modulators come up from dark to bright), feedback up in the climax, each
@@ -113,6 +122,7 @@ const AUTO = {
   st3:    [1, 2, 3],
   shrine: [0, 2, 1, 3],
   palace: [1, 2, 2, 3],
+  op1: [1], op2: [1], op3: [2], op4: [2],
   bonus:  [2, 3],
   entry:  [1],
 };

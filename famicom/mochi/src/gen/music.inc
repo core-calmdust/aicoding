@@ -1633,11 +1633,11 @@ mseqL18 = 0
 .endmacro
 .macro MUS_SONGS3
 mus_songs:
-song_loop: .byte 0,0,1,1,0,0
-song_dt_lo: .byte <song_clear_dt,<song_over_dt,<song_bonus_dt,<song_entry_dt,<song_allclear_dt,<song_logo_dt
-song_dt_hi: .byte >song_clear_dt,>song_over_dt,>song_bonus_dt,>song_entry_dt,>song_allclear_dt,>song_logo_dt
-song_ch_lo: .byte <song_clear_0,<song_clear_1,<song_clear_2,<song_clear_3,<song_clear_4,<song_clear_5,<song_clear_6,<song_clear_7,<song_over_0,<song_over_1,<song_over_2,<song_over_3,<song_over_4,<song_over_5,<song_over_6,<song_over_7,<song_bonus_0,<song_bonus_1,<song_bonus_2,<song_bonus_3,<song_bonus_4,<song_bonus_5,<song_bonus_6,<song_bonus_7,<song_entry_0,<song_entry_1,<song_entry_2,<song_entry_3,<song_entry_4,<song_entry_5,<song_entry_6,<song_entry_7,<song_allclear_0,<song_allclear_1,<song_allclear_2,<song_allclear_3,<song_allclear_4,<song_allclear_5,<song_allclear_6,<song_allclear_7,<song_logo_0,<song_logo_1,<song_logo_2,<song_logo_3,<song_logo_4,<song_logo_5,<song_logo_6,<song_logo_7
-song_ch_hi: .byte >song_clear_0,>song_clear_1,>song_clear_2,>song_clear_3,>song_clear_4,>song_clear_5,>song_clear_6,>song_clear_7,>song_over_0,>song_over_1,>song_over_2,>song_over_3,>song_over_4,>song_over_5,>song_over_6,>song_over_7,>song_bonus_0,>song_bonus_1,>song_bonus_2,>song_bonus_3,>song_bonus_4,>song_bonus_5,>song_bonus_6,>song_bonus_7,>song_entry_0,>song_entry_1,>song_entry_2,>song_entry_3,>song_entry_4,>song_entry_5,>song_entry_6,>song_entry_7,>song_allclear_0,>song_allclear_1,>song_allclear_2,>song_allclear_3,>song_allclear_4,>song_allclear_5,>song_allclear_6,>song_allclear_7,>song_logo_0,>song_logo_1,>song_logo_2,>song_logo_3,>song_logo_4,>song_logo_5,>song_logo_6,>song_logo_7
+song_loop: .byte 0,0,1,1,0,0,0,0,0,0
+song_dt_lo: .byte <song_clear_dt,<song_over_dt,<song_bonus_dt,<song_entry_dt,<song_allclear_dt,<song_logo_dt,<song_op1_dt,<song_op2_dt,<song_op3_dt,<song_op4_dt
+song_dt_hi: .byte >song_clear_dt,>song_over_dt,>song_bonus_dt,>song_entry_dt,>song_allclear_dt,>song_logo_dt,>song_op1_dt,>song_op2_dt,>song_op3_dt,>song_op4_dt
+song_ch_lo: .byte <song_clear_0,<song_clear_1,<song_clear_2,<song_clear_3,<song_clear_4,<song_clear_5,<song_clear_6,<song_clear_7,<song_over_0,<song_over_1,<song_over_2,<song_over_3,<song_over_4,<song_over_5,<song_over_6,<song_over_7,<song_bonus_0,<song_bonus_1,<song_bonus_2,<song_bonus_3,<song_bonus_4,<song_bonus_5,<song_bonus_6,<song_bonus_7,<song_entry_0,<song_entry_1,<song_entry_2,<song_entry_3,<song_entry_4,<song_entry_5,<song_entry_6,<song_entry_7,<song_allclear_0,<song_allclear_1,<song_allclear_2,<song_allclear_3,<song_allclear_4,<song_allclear_5,<song_allclear_6,<song_allclear_7,<song_logo_0,<song_logo_1,<song_logo_2,<song_logo_3,<song_logo_4,<song_logo_5,<song_logo_6,<song_logo_7,<song_op1_0,<song_op1_1,<song_op1_2,<song_op1_3,<song_op1_4,<song_op1_5,<song_op1_6,<song_op1_7,<song_op2_0,<song_op2_1,<song_op2_2,<song_op2_3,<song_op2_4,<song_op2_5,<song_op2_6,<song_op2_7,<song_op3_0,<song_op3_1,<song_op3_2,<song_op3_3,<song_op3_4,<song_op3_5,<song_op3_6,<song_op3_7,<song_op4_0,<song_op4_1,<song_op4_2,<song_op4_3,<song_op4_4,<song_op4_5,<song_op4_6,<song_op4_7
+song_ch_hi: .byte >song_clear_0,>song_clear_1,>song_clear_2,>song_clear_3,>song_clear_4,>song_clear_5,>song_clear_6,>song_clear_7,>song_over_0,>song_over_1,>song_over_2,>song_over_3,>song_over_4,>song_over_5,>song_over_6,>song_over_7,>song_bonus_0,>song_bonus_1,>song_bonus_2,>song_bonus_3,>song_bonus_4,>song_bonus_5,>song_bonus_6,>song_bonus_7,>song_entry_0,>song_entry_1,>song_entry_2,>song_entry_3,>song_entry_4,>song_entry_5,>song_entry_6,>song_entry_7,>song_allclear_0,>song_allclear_1,>song_allclear_2,>song_allclear_3,>song_allclear_4,>song_allclear_5,>song_allclear_6,>song_allclear_7,>song_logo_0,>song_logo_1,>song_logo_2,>song_logo_3,>song_logo_4,>song_logo_5,>song_logo_6,>song_logo_7,>song_op1_0,>song_op1_1,>song_op1_2,>song_op1_3,>song_op1_4,>song_op1_5,>song_op1_6,>song_op1_7,>song_op2_0,>song_op2_1,>song_op2_2,>song_op2_3,>song_op2_4,>song_op2_5,>song_op2_6,>song_op2_7,>song_op3_0,>song_op3_1,>song_op3_2,>song_op3_3,>song_op3_4,>song_op3_5,>song_op3_6,>song_op3_7,>song_op4_0,>song_op4_1,>song_op4_2,>song_op4_3,>song_op4_4,>song_op4_5,>song_op4_6,>song_op4_7
 song_clear_dt:
   .byte $0c,$06,$18,$0b,$30,$60,$24,$36,$00,$00,$00,$00,$00,$00,$00,$00
 song_clear_0:
@@ -1928,6 +1928,135 @@ song_logo_6:
   .byte $b6,$5c,$00,$b0,$64,$88,$b1,$00,$00,$90,$b5,$4c,$8c,$92,$4e,$b8
 song_logo_7:
   .byte $b6,$60,$00,$b0,$65,$8c,$b1,$00,$00,$92,$b5,$32,$b8
+song_op1_dt:
+  .byte $0c,$06,$18,$12,$30,$24,$26,$00,$00,$00,$00,$00,$00,$00,$00,$00
+song_op1_0:
+  .byte $b0,$08,$8c,$b1,$03,$06,$90,$b5,$48,$4b,$4f,$54,$92,$53,$4f,$95,$50,$90,$4f,$4d,$4b,$92,$48,$90
+  .byte $4d,$50,$54,$50,$4f,$4d,$4b,$4a,$92,$4a,$47,$94,$43,$b8
+song_op1_1:
+  .byte $b0,$1f,$88,$b1,$00,$00,$93,$a1,$30,$86,$30,$87,$90,$30,$88,$93,$4b,$86,$4b,$87,$90,$4b,$88,$93
+  .byte $38,$86,$38,$87,$90,$38,$88,$54,$87,$50,$88,$4b,$87,$48,$89,$93,$35,$87,$35,$88,$90,$35,$89,$93
+  .byte $50,$87,$50,$88,$90,$50,$89,$93,$37,$87,$37,$88,$90,$37,$89,$53,$88,$4f,$89,$4a,$88,$47,$b8
+song_op1_2:
+  .byte $b0,$32,$8f,$b1,$00,$00,$90,$a1,$24,$24,$24,$24,$30,$30,$30,$30,$38,$38,$33,$33,$30,$30,$2c,$28
+  .byte $29,$29,$29,$29,$35,$35,$35,$35,$37,$37,$32,$32,$2f,$2f,$2b,$23,$b8
+song_op1_3:
+  .byte $b0,$3c,$87,$b1,$00,$00,$92,$a0,$0d,$b0,$44,$8b,$02,$b0,$3c,$87,$90,$b5,$0d,$0d,$b0,$44,$8b,$92
+  .byte $a0,$02,$b0,$3c,$87,$0d,$b0,$44,$8b,$02,$b0,$3c,$87,$90,$b5,$0d,$0d,$b0,$44,$8b,$92,$a0,$02,$b0
+  .byte $3c,$87,$0d,$b0,$44,$8b,$02,$b0,$3c,$87,$90,$b5,$0d,$0d,$b0,$44,$8b,$92,$a0,$02,$b0,$3c,$87,$94
+  .byte $0d,$b0,$3d,$8d,$91,$b5,$06,$06,$b0,$3e,$8f,$05,$05,$90,$05,$05,$b8
+song_op1_4:
+  .byte $92,$04,$05,$90,$04,$04,$92,$05,$04,$05,$90,$04,$04,$92,$05,$04,$05,$90,$04,$04,$92,$05,$90,$04
+  .byte $02,$03,$02,$91,$01,$01,$01,$01,$90,$01,$01,$b8
+song_op1_5:
+  .byte $b6,$0a,$00,$b0,$39,$86,$b1,$03,$06,$90,$b5,$48,$4b,$4f,$54,$92,$53,$4f,$95,$50,$90,$4f,$4d,$4b
+  .byte $92,$48,$90,$4d,$50,$54,$50,$4f,$4d,$4b,$4a,$92,$4a,$47,$96,$43,$b8
+song_op1_6:
+  .byte $b0,$3a,$87,$b1,$00,$00,$94,$b5,$43,$43,$3f,$3f,$88,$3c,$3c,$3b,$3b,$b8
+song_op1_7:
+  .byte $b0,$37,$8a,$b1,$00,$00,$92,$a1,$30,$30,$93,$30,$90,$30,$93,$30,$92,$38,$38,$93,$38,$90,$38,$93
+  .byte $38,$92,$35,$35,$93,$35,$90,$35,$93,$35,$92,$37,$37,$93,$37,$90,$37,$93,$37,$b8
+song_op2_dt:
+  .byte $0c,$06,$18,$30,$24,$48,$02,$00,$00,$00,$00,$00,$00,$00,$00,$00
+song_op2_0:
+  .byte $b0,$01,$8e,$b1,$03,$06,$90,$b5,$48,$4b,$4f,$54,$b0,$02,$92,$57,$b0,$01,$90,$56,$54,$b0,$02,$94
+  .byte $54,$b0,$01,$90,$50,$b0,$02,$92,$4d,$50,$b0,$01,$90,$4f,$4d,$4b,$4a,$4d,$4b,$4a,$47,$b0,$02,$95
+  .byte $a3,$48,$b0,$05,$90,$b5,$43,$b0,$01,$47,$b8
+song_op2_1:
+  .byte $b0,$1f,$8a,$b1,$00,$00,$90,$b5,$30,$89,$3f,$8a,$37,$89,$43,$8a,$3f,$89,$48,$8a,$43,$89,$4b,$8a
+  .byte $91,$38,$88,$3f,$89,$48,$88,$4b,$8a,$50,$88,$54,$89,$50,$88,$4b,$8a,$48,$88,$3f,$89,$38,$88,$3f
+  .byte $8a,$48,$88,$4b,$89,$50,$88,$54,$89,$90,$3b,$88,$4a,$89,$41,$88,$4d,$89,$47,$88,$4f,$89,$4a,$88
+  .byte $53,$91,$30,$86,$37,$87,$3f,$86,$43,$88,$48,$86,$4b,$87,$48,$86,$43,$b0,$21,$8a,$90,$3f,$88,$3e
+  .byte $b0,$1f,$91,$3f,$86,$43,$87,$48,$86,$4b,$b8
+song_op2_2:
+  .byte $b0,$32,$8f,$b1,$00,$00,$90,$b5,$24,$24,$30,$24,$24,$24,$30,$2b,$38,$33,$30,$2c,$33,$2c,$22,$25
+  .byte $23,$23,$2f,$23,$2b,$2b,$37,$23,$30,$2b,$27,$24,$2b,$24,$2b,$2e,$b8
+song_op2_3:
+  .byte $b0,$3c,$8a,$b1,$00,$00,$97,$a0,$0c,$b0,$41,$8c,$90,$b5,$03,$b0,$3f,$88,$00,$b0,$3d,$8d,$06,$b0
+  .byte $3f,$88,$00,$b0,$3c,$8a,$0c,$0c,$b0,$3d,$8d,$06,$b0,$3f,$88,$00,$b0,$3c,$8a,$0c,$b0,$3f,$88,$00
+  .byte $b0,$3d,$8d,$06,$b0,$3f,$88,$00,$b0,$3c,$8a,$0c,$0c,$b0,$3d,$8d,$06,$b0,$40,$89,$01,$b0,$3c,$8a
+  .byte $0c,$b0,$3f,$88,$00,$b0,$3d,$8d,$06,$b0,$3f,$88,$00,$b0,$3c,$8a,$0c,$0c,$b0,$3d,$8d,$06,$b0,$40
+  .byte $89,$01,$b0,$3c,$8a,$0c,$b0,$3f,$88,$00,$b0,$3d,$8d,$06,$b0,$3f,$88,$00,$b0,$3d,$8d,$91,$06,$06
+  .byte $b0,$3e,$8f,$05,$05,$90,$05,$b0,$41,$8c,$03,$b8
+song_op2_4:
+  .byte $92,$00,$01,$90,$00,$00,$92,$01,$00,$01,$90,$00,$00,$92,$01,$00,$01,$90,$00,$00,$92,$01,$00,$01
+  .byte $91,$01,$01,$01,$01,$92,$01,$b8
+song_op2_5:
+  .byte $b6,$0a,$00,$b0,$39,$88,$b1,$03,$06,$90,$b5,$48,$4b,$4f,$54,$92,$57,$90,$56,$54,$94,$54,$90,$50
+  .byte $92,$4d,$50,$90,$4f,$4d,$4b,$4a,$4d,$4b,$4a,$47,$95,$a3,$48,$90,$b5,$43,$96,$47,$b8
+song_op2_6:
+  .byte $b0,$3a,$89,$b1,$00,$00,$93,$b5,$3f,$3f,$3f,$3f,$88,$3e,$3e,$87,$3f,$3f,$b8
+song_op2_7:
+  .byte $b0,$35,$8b,$b1,$00,$00,$90,$a1,$30,$91,$b5,$30,$90,$a1,$30,$91,$b5,$30,$90,$a1,$30,$3c,$91,$b5
+  .byte $3c,$90,$a1,$3c,$91,$b5,$3c,$90,$a1,$3c,$44,$91,$b5,$3f,$90,$a1,$3f,$91,$b5,$3c,$90,$a1,$3c,$38
+  .byte $91,$b5,$38,$90,$a1,$38,$91,$b5,$3f,$90,$a1,$2e,$2f,$91,$b5,$2f,$90,$a1,$2f,$91,$b5,$2f,$90,$a1
+  .byte $2f,$43,$91,$b5,$43,$90,$a1,$43,$91,$b5,$43,$90,$a1,$43,$3c,$91,$b5,$37,$90,$a1,$37,$91,$b5,$33
+  .byte $90,$a1,$33,$30,$91,$b5,$30,$90,$a1,$30,$91,$b5,$37,$90,$a1,$2f,$b8
+song_op3_dt:
+  .byte $0c,$18,$06,$24,$12,$48,$60,$30,$56,$00,$00,$00,$00,$00,$00,$00
+song_op3_0:
+  .byte $b0,$02,$8e,$b1,$03,$06,$91,$b5,$4b,$50,$93,$54,$b0,$01,$90,$52,$b0,$02,$91,$52,$4d,$93,$4a,$b0
+  .byte $01,$90,$4b,$b0,$02,$91,$4d,$4f,$93,$52,$b0,$01,$90,$54,$b0,$02,$96,$a5,$54,$b8
+song_op3_1:
+  .byte $b0,$26,$89,$b1,$00,$00,$91,$b5,$38,$a4,$38,$90,$b5,$38,$88,$38,$89,$91,$38,$90,$3a,$88,$3a,$89
+  .byte $91,$a4,$3a,$b5,$3a,$90,$3a,$88,$3a,$b0,$27,$8a,$91,$37,$a4,$37,$90,$b5,$37,$89,$37,$8a,$91,$37
+  .byte $90,$3c,$89,$3c,$8a,$91,$a4,$3c,$b0,$21,$8b,$90,$b5,$3f,$89,$3e,$8b,$3c,$89,$3e,$b8
+song_op3_2:
+  .byte $b0,$32,$8f,$b1,$00,$00,$90,$b5,$2c,$38,$2c,$38,$33,$38,$2c,$21,$2e,$29,$26,$22,$2e,$29,$22,$2a
+  .byte $2b,$37,$2b,$37,$32,$37,$2b,$23,$30,$2b,$27,$24,$30,$2b,$24,$2b,$b8
+song_op3_3:
+  .byte $b0,$3c,$8a,$b1,$00,$00,$90,$b5,$0c,$b0,$3f,$84,$92,$00,$00,$b0,$3d,$8d,$90,$06,$b0,$3f,$88,$00
+  .byte $b0,$3c,$8a,$92,$0c,$0c,$b0,$3f,$88,$90,$00,$b0,$3d,$8d,$06,$b0,$40,$89,$01,$b0,$3c,$8a,$0c,$b0
+  .byte $3f,$84,$92,$00,$00,$b0,$3d,$8d,$90,$06,$b0,$3f,$88,$00,$b0,$3c,$8a,$92,$0c,$0c,$b0,$3f,$88,$90
+  .byte $00,$b0,$3d,$8d,$06,$b0,$40,$89,$01,$b0,$3c,$8a,$0c,$b0,$3f,$84,$92,$00,$00,$b0,$3d,$8d,$90,$06
+  .byte $b0,$3f,$88,$00,$b0,$3c,$8a,$92,$0c,$0c,$b0,$3f,$88,$90,$00,$b0,$3d,$8d,$06,$b0,$40,$89,$01,$b0
+  .byte $3c,$8a,$0c,$b0,$3f,$88,$00,$b0,$3d,$8d,$06,$b0,$3f,$88,$00,$b0,$42,$8c,$91,$0e,$b0,$3e,$8f,$90
+  .byte $05,$b0,$41,$8c,$03,$b8
+song_op3_4:
+  .byte $91,$00,$01,$92,$00,$94,$00,$91,$01,$00,$01,$92,$00,$94,$00,$91,$01,$00,$01,$92,$00,$94,$00,$91
+  .byte $01,$00,$97,$01,$91,$01,$b8
+song_op3_5:
+  .byte $b6,$0a,$00,$b0,$39,$88,$b1,$03,$06,$91,$b5,$4b,$50,$93,$54,$90,$52,$91,$52,$4d,$93,$4a,$90,$4b
+  .byte $91,$4d,$4f,$93,$52,$90,$54,$98,$a5,$54,$b8
+song_op3_6:
+  .byte $b0,$38,$8a,$b1,$00,$00,$91,$b5,$3f,$44,$93,$3c,$90,$46,$91,$46,$41,$93,$3e,$90,$3f,$91,$41,$43
+  .byte $93,$46,$90,$3c,$96,$a5,$3c,$b8
+song_op3_7:
+  .byte $b0,$36,$89,$b1,$03,$06,$91,$b5,$33,$38,$93,$3c,$90,$3a,$91,$3a,$35,$93,$32,$90,$33,$91,$35,$37
+  .byte $93,$3a,$90,$3c,$96,$a5,$3c,$b8
+song_op4_dt:
+  .byte $0c,$06,$18,$30,$60,$48,$24,$3c,$00,$32,$00,$00,$00,$00,$00,$00
+song_op4_0:
+  .byte $b0,$02,$8e,$b1,$03,$06,$92,$b5,$57,$b0,$01,$90,$56,$54,$b0,$02,$92,$52,$50,$52,$b0,$01,$90,$50
+  .byte $4f,$b0,$02,$92,$4d,$4a,$b0,$01,$90,$4f,$53,$56,$59,$57,$56,$54,$53,$b0,$05,$54,$b0,$01,$91,$4f
+  .byte $54,$57,$5b,$b0,$02,$97,$a6,$60,$b8
+song_op4_1:
+  .byte $b0,$1f,$8a,$b1,$00,$00,$90,$b5,$38,$89,$48,$8a,$3f,$89,$4b,$8a,$48,$89,$50,$8a,$4b,$89,$54,$8a
+  .byte $91,$3a,$88,$41,$89,$4a,$88,$4d,$8a,$52,$88,$56,$89,$52,$88,$4d,$8a,$4a,$88,$41,$89,$3a,$88,$41
+  .byte $8a,$4a,$88,$4d,$89,$52,$88,$56,$89,$37,$87,$3e,$88,$47,$87,$4a,$89,$4f,$87,$53,$88,$4f,$87,$4a
+  .byte $89,$47,$87,$3e,$88,$37,$87,$3e,$89,$47,$87,$4a,$88,$4f,$87,$53,$b0,$27,$8a,$94,$a5,$3c,$b8
+song_op4_2:
+  .byte $b0,$32,$8f,$b1,$00,$00,$90,$b5,$2c,$38,$2c,$38,$33,$38,$2c,$21,$2e,$29,$26,$22,$2e,$29,$22,$2a
+  .byte $2b,$2b,$37,$37,$32,$32,$2f,$2a,$94,$a5,$24,$b8
+song_op4_3:
+  .byte $b0,$3c,$8a,$b1,$00,$00,$90,$b5,$0c,$b0,$3f,$88,$00,$b0,$3d,$8d,$06,$b0,$3f,$88,$00,$b0,$3c,$8a
+  .byte $0c,$0c,$b0,$3d,$8d,$06,$b0,$3f,$88,$00,$b0,$3c,$8a,$0c,$b0,$3f,$88,$00,$b0,$3d,$8d,$06,$b0,$3f
+  .byte $88,$00,$b0,$3c,$8a,$0c,$0c,$b0,$3d,$8d,$06,$b0,$3f,$88,$00,$b0,$3c,$8a,$0c,$b0,$3f,$88,$00,$b0
+  .byte $3d,$8d,$06,$b0,$3f,$88,$00,$b0,$3d,$8d,$91,$06,$06,$b0,$3e,$8f,$05,$05,$05,$05,$90,$05,$b0,$3c
+  .byte $8a,$98,$a2,$0c,$b0,$41,$8c,$94,$03,$b8
+song_op4_4:
+  .byte $92,$00,$01,$90,$00,$00,$92,$01,$00,$01,$90,$00,$00,$92,$01,$00,$01,$91,$01,$01,$01,$01,$01,$01
+  .byte $90,$01,$94,$00,$b8
+song_op4_5:
+  .byte $b6,$0a,$00,$b0,$39,$88,$b1,$03,$06,$92,$b5,$57,$90,$56,$54,$92,$52,$50,$52,$90,$50,$4f,$92,$4d
+  .byte $4a,$90,$4f,$53,$56,$59,$57,$56,$54,$53,$54,$91,$4f,$54,$57,$5b,$99,$a6,$60,$b8
+song_op4_6:
+  .byte $b0,$3a,$87,$b1,$00,$00,$93,$b5,$3f,$3f,$3e,$3e,$88,$3e,$3e,$89,$94,$a5,$3f,$b8
+song_op4_7:
+  .byte $b0,$35,$8b,$b1,$03,$06,$90,$a1,$38,$91,$b5,$38,$90,$a1,$38,$91,$b5,$38,$90,$a1,$38,$44,$91,$b5
+  .byte $44,$90,$a1,$44,$91,$b5,$44,$90,$a1,$44,$3a,$91,$b5,$35,$90,$a1,$35,$91,$b5,$32,$90,$a1,$32,$2e
+  .byte $91,$b5,$2e,$90,$a1,$2e,$91,$b5,$35,$90,$a1,$36,$37,$91,$b5,$37,$90,$a1,$37,$91,$b5,$37,$90,$a1
+  .byte $37,$43,$91,$b5,$43,$90,$a1,$43,$91,$b5,$43,$90,$a1,$43,$b0,$37,$94,$a2,$30,$b8
 mseqL0:  .byte $1d,$0b,$0c,$0c,$0b,$0b,$0b,$0a,$0a,$0a,$0a,$09,$09,$09,$09,$08,$08,$08,$07,$07,$07,$06,$06,$05
   .byte $05,$04,$03,$02,$01,$00,$01,$02,$03,$04,$05,$06,$07,$08,$09,$0a,$0b,$0c,$0d,$0e,$0f,$10,$11,$12
   .byte $13,$14,$15,$16,$17,$18,$19,$1a,$1b,$1c,$1c,$01,$02,$03,$04,$05,$06,$07,$08,$09,$0a,$0b,$0c,$0d
@@ -1994,6 +2123,6 @@ mseqL18:  .byte $22,$0e,$0d,$0c,$0b,$0b,$0a,$0a,$09,$09,$08,$08,$08,$07,$07,$07,
 .endmacro
 NMUSBANK = 4
 .macro MUS_INDEX
-mus_bank: .byte 0,10,10,10,11,11,12,12,12,13,13,13,13,13,13
-mus_local: .byte 0,0,1,2,0,1,0,1,2,0,1,2,3,4,5
+mus_bank: .byte 0,10,10,10,11,11,12,12,12,13,13,13,13,13,13,13,13,13,13
+mus_local: .byte 0,0,1,2,0,1,0,1,2,0,1,2,3,4,5,6,7,8,9
 .endmacro
