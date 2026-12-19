@@ -271,5 +271,28 @@ function lowUI(ctx, k, fn, keep) {
   ctx.drawImage(c, 0, 0, w * k, h * k); ctx.imageSmoothingEnabled = sm;
 }
 
-window.BB = { cv, ahead: false, PAL, RGB, FONT, SPR, D, IN, KEYMAP, defSprites, useSprites, sprCanvas, loading: null, pollPad, rng, load, save, svcLoad, svcSave, DIP0, DIP_LIVES, DIP_EXT, DIP_TIME, dip, dipRun, rk, ext, coinTxt, rankTxt, rankLine: '', rankUp: 1, startTxt, contN, u, lowUI, GAMES: [], add(g) { this.GAMES.push(g); } };
+/* A printed (smooth canvas) logo turned into dot art in the palette `keys` (ぺったんたん！・GHOST TRAIN・IRON ZEPPELIN・ぺったんたたん！).
+   draw(g) paints it at W×H; it is painted 4× big and each 4×4 block takes the palette colour most of its sub-pixels snap to,
+   or stays see-through. (こあ2 2026-12-19「ロゴの周囲に赤いドット」: snapping the small drawing pixel by pixel turned soft edge
+   pixels into stray dots — the dark rim's faint edge, its colour divided by alpha twice, came out red, and half-white half-rim pixels cyan.) */
+function snapLogo(draw, W, H, keys) {
+  const U = 4, big = document.createElement('canvas'); big.width = W * U; big.height = H * U; const bg = big.getContext('2d');
+  bg.scale(U, U); draw(bg);
+  const sd = bg.getImageData(0, 0, W * U, H * U).data, pal = [...keys].map(k => RGB[k]), P = pal.length, cls = new Uint8Array(W * U * H * U);
+  for (let i = 0, o = 0; o < sd.length; i++, o += 4) {   // getImageData is not premultiplied: the colour is used as it is
+    if (sd[o + 3] < 128) { cls[i] = P; continue; }
+    const r = sd[o], g = sd[o + 1], b = sd[o + 2]; let best = 0, bd = 1e9;
+    for (let j = 0; j < P; j++) { const q = pal[j], e = (q[0] - r) ** 2 * 0.3 + (q[1] - g) ** 2 * 0.59 + (q[2] - b) ** 2 * 0.11; if (e < bd) { bd = e; best = j; } }
+    cls[i] = best;
+  }
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), im = g.createImageData(W, H), d = im.data, n = new Uint8Array(P + 1);   // votes: the middle 2×2 sub-pixels count 3× so a dot-sized detail (an eye, a rivet) stays
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    n.fill(0); for (let v = 0; v < U; v++) { const row = (y * U + v) * W * U + x * U; for (let u = 0; u < U; u++) n[cls[row + u]] += (u === 1 || u === 2) && (v === 1 || v === 2) ? 3 : 1; }
+    let best = P; for (let j = 0; j < P; j++) if (n[j] > n[best]) best = j;
+    if (best === P) continue; const o = (y * W + x) * 4; d[o] = pal[best][0]; d[o + 1] = pal[best][1]; d[o + 2] = pal[best][2]; d[o + 3] = 255;
+  }
+  g.putImageData(im, 0, 0); return c;
+}
+
+window.BB = { cv, snapLogo, ahead: false, PAL, RGB, FONT, SPR, D, IN, KEYMAP, defSprites, useSprites, sprCanvas, loading: null, pollPad, rng, load, save, svcLoad, svcSave, DIP0, DIP_LIVES, DIP_EXT, DIP_TIME, dip, dipRun, rk, ext, coinTxt, rankTxt, rankLine: '', rankUp: 1, startTxt, contN, u, lowUI, GAMES: [], add(g) { this.GAMES.push(g); } };
 })();
