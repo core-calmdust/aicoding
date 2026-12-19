@@ -170,9 +170,11 @@
 /* the EQ: the display is the editor */
 .peq .pdisp{cursor:crosshair}
 .peqscr{height:410px}
+/* ([12-19 こあ「GPU 負荷も」] no frosted glass: the spectrum under it moves at every frame, so the screen blurred it again at
+   every frame; a little more of the panel's own colour instead) */
 .peqpop{position:absolute;left:50%;bottom:30px;transform:translateX(-50%);display:flex;align-items:center;gap:12px;padding:8px 14px 8px 10px;border-radius:13px;z-index:2;white-space:nowrap;
-  background:rgba(15,19,26,.84);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid color-mix(in srgb,var(--bc) 38%,rgba(255,255,255,.08));box-shadow:0 14px 34px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.06)}
-.peqpop.off{opacity:.72}
+  background:rgba(15,19,26,.93);border:1px solid color-mix(in srgb,var(--bc) 38%,rgba(255,255,255,.08));box-shadow:0 14px 34px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.06)}
+.peqpop.off{background:rgba(15,19,26,.9);border-color:color-mix(in srgb,var(--bc) 27%,rgba(255,255,255,.06))}.peqpop.off>*{opacity:.72}   /* (dimmed inside, the panel kept: through it the spectrum would cross the words, sharp) */
 .peqpop .pdv{margin:2px 0}
 .peqnav{display:flex;align-items:center;gap:1px}
 .peqnav .pwib{width:20px;height:22px;font:600 calc(16px*var(--fz,1))/1 var(--ui)}

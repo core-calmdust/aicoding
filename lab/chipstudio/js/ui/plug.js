@@ -65,6 +65,9 @@ const Plugs = {
     const step = t => { this.raf = 0; const ids = Object.keys(this.wins); if (!ids.length) return;
       const A = this.app, live = !!(A && A.playing) || performance.now() - (this.sigT || 0) < 4000;
       if (!live && !this.dirt) { this.lastT = 0; return; }
+      // ([12-19 こあ「GPU 負荷も」] windows with nothing that moves by itself, the sounds' windows (instwin.js), the sampler: no
+      // frames asked for at all; a frame asked for at every refresh made the page put itself together at every refresh)
+      if (!ids.some(id => this.wins[id] && this.wins[id].o.tick) && !(A && A.playing && A.song().mfxAuto && this.ak.size)) { this.lastT = 0; this.dirt = false; return; }
       if (this.lastT && t - this.lastT < 1000 / 60 - 4 && !this.dirt) { this.raf = requestAnimationFrame(step); return; }
       this.lastT = t; this.dirt = false;
       if (A && A.playing && A.song().mfxAuto) for (const e of this.ak) { if (e.isConnected) e.upd(); else this.ak.delete(e); } for (const id of ids) { const W = this.wins[id]; if (W && W.o.tick && !document.hidden) W.o.tick(t, W); } this.raf = requestAnimationFrame(step); };
