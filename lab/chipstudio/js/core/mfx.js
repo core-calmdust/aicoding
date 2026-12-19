@@ -886,7 +886,7 @@ class MasterChain {
   }
   setKernel(k) { for (const x of this.mods) if (x.k === 'eq') x.mod.setKernel(k); }
   wantKernel() { const x = this.mods.find(y => y.k === 'eq'); return x && x.mod.lin && (!x.mod.kern || x.mod.kern.key !== x.mod.want) ? x.mod.want : null; }
-  reset() { for (const x of this.mods) { x.mod.reset(); x.dry[0].reset(); x.dry[1].reset(); x.w = x.on ? 1 : 0; } this.loud.reset(); }
+  reset() { for (const x of this.mods) { x.mod.reset(); x.dry[0].reset(); x.dry[1].reset(); x.w = x.on ? 1 : 0; x.idle = false; x.warm = 0; } this.loud.reset(); }
   resetLoud() { this.loud.reset(); }
   /* L, R (R may be null: mono, the left processed as both sides): in place. taps: arrays for the input and the EQ's
      output (mono), for the page's spectrum */
@@ -900,9 +900,16 @@ class MasterChain {
       pk(x.io, 0);
       for (let i = 0; i < n; i++) { da[i] = x.dry[0].put(a[i]); db[i] = x.dry[1].put(b[i]); }
       const t = x.on ? 1 : 0;
-      if (x.w === t && t === 1) x.mod.process(a, b, n);
+      /* [12-19 こあ「プラグインをバイパスしても CPU メーターが高い？」] bypassed and faded out: the insert rests (the dry,
+         delayed by its latency, goes on alone); switched on again it starts clean and runs unheard for its latency and
+         50 ms (x.warm, its delay lines and envelopes filled) before the crossfade, so nothing drops or clicks */
+      if (t === 0 && x.w === 0) { x.idle = true; x.warm = 0; for (let i = 0; i < n; i++) { a[i] = da[i]; b[i] = db[i]; } }
+      else if (x.idle) { x.idle = false; x.mod.reset(); x.warm = x.mod.lat + Math.floor(this.sr * 0.05); }
+      if (x.idle) { /* resting */ }
+      else if (x.warm > 0) { x.mod.process(a, b, n); for (let i = 0; i < n; i++) { a[i] = da[i]; b[i] = db[i]; } x.warm = Math.max(0, x.warm - n); }
+      else if (x.w === t && t === 1) x.mod.process(a, b, n);
       else {
-        x.mod.process(a, b, n);   // (it keeps running while bypassed, so switching back is seamless)
+        x.mod.process(a, b, n);
         let w = x.w; const k = this.xf;
         for (let i = 0; i < n; i++) { w += (t - w) * k; if (Math.abs(t - w) < 1e-5) w = t; const s = Math.sin(w * PI / 2), c = Math.cos(w * PI / 2); a[i] = a[i] * s + da[i] * c; b[i] = b[i] * s + db[i] * c; }
         x.w = w;
