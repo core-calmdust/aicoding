@@ -141,17 +141,20 @@ function stream(g, x0, y0, x1, y1, v, w, a) {
 }
 
 // ------------------------------------------------------------------ the layout: bottles in rows on planks
-function layoutOf(P, W, H, top, pad, cap) {
+function layoutOf(P, W, H, top, pad, cap, hd) {
+  // hd: the room over each row for a lifted / pouring bottle, in cells (1.05; the rules course's small boards .62, their first row's room
+  // reaching up into the top gap — the label there sits at the left, over no bottle's neck — 2026-12-20 user: the course board stays large on a phone)
+  hd = hd || 1.05; const top0 = top; if (hd < 1) top = top * .4;
   const n = P.n, mc = Math.max(...P.cap);
   let best = null;
   for (let rows = 1; rows <= 3; rows++) {
     const per = Math.ceil(n / rows); if (rows > 1 && per < 3) break;
-    const G1 = geo(1, mc), rowH = G1.H + 1.05 + .32;
-    const u = Math.min((W - pad * 2) / (per * 1.6), (H - top - pad * 2) / (rows * rowH), cap || 1e9);
+    const G1 = geo(1, mc), rowH = G1.H + hd + .32;
+    const u = Math.min((W - pad * 2) / (per * 1.6), (H - top - pad * 2) / (rows * rowH), hd < 1 ? (H - top0 - pad * 1.5) / (rows * rowH - hd) : 1e9, cap || 1e9);
     if (!best || u > best.u * 1.04) best = { rows, per, u };
   }
   const { rows, per, u } = best;
-  const G = geo(u, mc), rowH = G.H + u * 1.05 + u * .32, totH = rows * rowH, y0 = top + Math.max(pad, (H - top - totH) / 2);
+  const G = geo(u, mc), rowH = G.H + u * hd + u * .32, totH = rows * rowH, y0 = Math.max(top0 - u * hd + pad * .5, top + Math.max(pad, (H - top - totH) / 2));
   const pos = [], planks = [];
   for (let r = 0; r < rows; r++) {
     const a = r * per, b = Math.min(n, a + per), m = b - a, slot = Math.min(u * 1.9, (W - pad * 2) / Math.max(1, m)), rowW = m * slot, x0 = (W - rowW) / 2;
@@ -185,7 +188,7 @@ function create(cv, opts) {
     if (!P || W < 24 || H < 24) return;
     layout.n = (layout.n || 0) + 1;
     const top = opts.topGap ? Math.max(0, +opts.topGap() || 0) : 0, pad = opts.mini ? Math.max(6, Math.min(W, H) * .04) : clamp(Math.min(W, H) * .03, 6, 26);
-    L = layoutOf(P, W, H, top, pad, opts.cellMax || fixCap || 1e9);
+    L = layoutOf(P, W, H, top, pad, opts.cellMax || fixCap || 1e9, opts.mini && opts.head);
     paintWall(); draw();
   }
   function paintWall() {
