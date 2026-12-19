@@ -867,7 +867,7 @@ T.add('de', {
 "outAmtH": "Anteil: 0 % neutral, 100 % der Line-Ausgang des Geräts (die Eckfrequenzen von Hoch- und Tiefpass wandern dazwischen)",
 "outNote": "Wirkt auf WAV und Video; NSF und andere Exporte sind der Chip selbst",
 "iwOpen": "Dieses Instrument im Plugin-Fenster öffnen",
-"iwH": "Instrumentfenster: der Editor rechts in breiter Ansicht. Bei Sample-Chips werden hier auch die Samples bearbeitet. Folgt der gewählten Spur und dem Instrument",
+"iwH": "Instrumentfenster: eines pro Spur (beliebig viele). Bei Sample-Playern werden auch die Samples hier bearbeitet. Mit der Tastatur unten anspielen", "iwKbH": "Tastatur: diese Spur mit diesem Instrument spielen (weiter unten auf der Taste: lauter)", "iwKbOct": "Oktave tiefer / höher", "iwPick": "Das Instrument, das dieses Fenster bearbeitet",
 "iwSlotH": "Instrument: Klick öffnet das Instrument dieser Spur im Plugin-Fenster",
 "iwNone": "Auf dieser Spur gibt es kein bearbeitbares Instrument",
 "unitDelT": "Dieses Gerät entfernen?",

@@ -867,7 +867,7 @@ T.add('tr', {
 "outAmtH": "Miktar: %0 düz, %100 cihazın hat çıkışının kendisi (yüksek ve alçak geçiren köşe frekansları arada hareket eder)",
 "outNote": "WAV ve videoda duyulur; NSF ve diğer dışa aktarmalar çipin kendisidir",
 "iwOpen": "Bu enstrümanı eklenti penceresinde aç",
-"iwH": "Enstrüman penceresi: yandaki düzenleyici geniş görünümde. Örnek çiplerinde örnekler de burada düzenlenir. Seçilen izi ve enstrümanı izler",
+"iwH": "Enstrüman penceresi: her iz için bir tane (istediğiniz kadar açın). Örnek çiplerinde örnekler de burada düzenlenir. Alttaki tuşlarla çalın", "iwKbH": "Tuşlar: bu izi bu enstrümanla çal (tuşun alt kısmı: daha yüksek ses)", "iwKbOct": "Oktav aşağı / yukarı", "iwPick": "Bu pencerenin düzenlediği enstrüman",
 "iwSlotH": "Enstrüman: bu izin enstrümanını eklenti penceresinde açmak için tıklayın",
 "iwNone": "Bu izde düzenlenecek enstrüman yok",
 "unitDelT": "Bu cihaz kaldırılsın mı?",

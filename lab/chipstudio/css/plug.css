@@ -345,7 +345,8 @@ body.learn .pw [data-mk] svg{cursor:crosshair}
    control sections stacked with room between them (each window's own wrapper was a plain block: no gap) */
 .pecho,.peq,.pcmp,.plim,.pdac,.pout{display:flex;flex-direction:column;gap:calc(16px*var(--fz,1))}
 /* ---------- [12-19 こあ] the instrument's plugin window (instwin.js): the side editor laid out wide ---------- */
-.iwb{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:calc(12px*var(--fz,1));scrollbar-width:thin;margin:-4px;padding:4px}
+.iwb{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;gap:calc(10px*var(--fz,1));margin:-4px;padding:4px}
+.iwsc{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:calc(10px*var(--fz,1));scrollbar-width:thin;margin:-4px;padding:4px}
 .iwed{flex:none;border-radius:12px;overflow:visible}
 .iwed .devhd{border-radius:12px 12px 0 0}
 .iwed .devhd .nmIn{font-size:calc(21px*var(--fz,1))}
@@ -361,7 +362,7 @@ body.learn .pw [data-mk] svg{cursor:crosshair}
 .iwed canvas.zones{height:calc(58px*var(--fz,1))}
 .iwsmp{flex:none;height:calc(420px*var(--fz,1));padding:10px;border-radius:12px;background:linear-gradient(180deg,rgba(255,255,255,.02),rgba(255,255,255,.005));border:1px solid rgba(255,255,255,.05)}
 .iwnone{flex:1;display:grid;place-items:center;color:#6d7786;font:600 calc(13px*var(--fz,1)) var(--ui);min-height:200px}
-.pw[data-id="inst"] .pwpow{display:none}
+.pw[data-id^="inst"] .pwpow{display:none}
 /* the side panel's button that opens it */
 .devhd .iwbtn{width:30px;height:30px;border-radius:8px;color:#8b95a3}
 .devhd .iwbtn svg{width:16px;height:16px}
@@ -375,3 +376,42 @@ body.learn .pw [data-mk] svg{cursor:crosshair}
 .mxis:not(.ins) span::before{content:none}
 .mxis:disabled{opacity:.4;cursor:default}
 .mxisp{flex:none;height:22px;margin-bottom:2px}
+/* [12-19 こあ「デザイン性はこんな感じで（市販のシンセの画面）、キーボードは下につける」「複数開けるように」] the window as a
+   synth's face: each section a card in a colour of its own (its header lit in it, its knobs, LED and graph), an FM's
+   four operators four colours, the instrument picked by name at the top, a keyboard across the foot */
+.iwed{background:transparent!important;border:0!important;box-shadow:none!important}
+.iwed .devhd{border-radius:10px;border:1px solid rgba(255,255,255,.07);margin-bottom:8px;gap:8px}
+.iwed .iwpick{height:calc(30px*var(--fz,1));max-width:calc(220px*var(--fz,1));min-width:calc(140px*var(--fz,1));border-radius:8px;font:600 calc(13px*var(--fz,1)) var(--ui);background:#0b0f15;border-color:rgba(255,255,255,.12)}
+.iwgrid{gap:8px}
+.iwL{border-right:0;display:flex;flex-direction:column;gap:8px}
+.iwR{display:flex;flex-direction:column;gap:8px}
+.iwgrid .mod.iwc{border:1px solid color-mix(in srgb,var(--acc) 24%,rgba(255,255,255,.05));border-radius:9px;padding:0 10px 10px;overflow:hidden;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--acc) 7%,#151b24),color-mix(in srgb,var(--acc) 3%,#11161d) 140px);box-shadow:0 0 0 1px rgba(0,0,0,.4),0 4px 12px rgba(0,0,0,.25)}
+.iwgrid .mod.iwc>.mhd{margin:0 -10px 9px;padding:0 8px 0 10px;min-height:calc(32px*var(--fz,1));position:relative;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--acc) 22%,#1a212b),color-mix(in srgb,var(--acc) 10%,#151a22));border-bottom:1px solid rgba(0,0,0,.45)}
+.iwgrid .mod.iwc>.mhd::after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:1px;background:linear-gradient(90deg,var(--acc),color-mix(in srgb,var(--acc) 30%,transparent) 60%,transparent)}
+.iwgrid .mod.iwc>.mhd>b{color:color-mix(in srgb,var(--acc) 45%,#fff);font:700 calc(13px*var(--fz,1)) var(--ui);letter-spacing:.1em;text-transform:uppercase}
+:lang(ja) .iwgrid .mod.iwc>.mhd>b{letter-spacing:.03em}
+.iwgrid .mod.iwc .mtab.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 16%,#0c1118)}
+.iwgrid .mod.iwc .sg button.on{background:color-mix(in srgb,var(--acc) 24%,transparent);box-shadow:inset 0 -2px 0 var(--acc)}
+/* an FM's operators: four colours, each a lit card */
+.iwgrid .op.iwop{border:1px solid color-mix(in srgb,var(--acc) 35%,transparent);background:linear-gradient(180deg,color-mix(in srgb,var(--acc) 12%,#141a22),color-mix(in srgb,var(--acc) 4%,#10151c));border-radius:8px}
+.iwgrid .op.iwop .oph{color:var(--acc)}
+.iwgrid .op.iwop .oph b,.iwgrid .op.iwop .oph>span:first-child{color:color-mix(in srgb,var(--acc) 55%,#fff)}
+.iwgrid .op.iwop canvas.adsr{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 30%,transparent)}
+/* the sampler's own keys give way to the window's keyboard */
+.iwsmp .smkb{display:none}
+/* the keyboard */
+.iwkb{flex:none;display:flex;gap:8px;height:calc(76px*var(--fz,1));padding:6px;border-radius:10px;background:linear-gradient(180deg,#151b24,#0f141b);border:1px solid rgba(255,255,255,.07);box-shadow:0 0 0 1px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.04)}
+.iwkside{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;width:calc(52px*var(--fz,1))}
+.iwko{width:100%;height:calc(22px*var(--fz,1));display:grid;place-items:center;border-radius:6px;border:1px solid rgba(255,255,255,.1);background:linear-gradient(180deg,#1d242e,#161b23);color:#aab4c0;padding:0}
+.iwko:hover{color:#eef2f7;border-color:color-mix(in srgb,var(--pa) 50%,transparent)}
+.iwko svg{width:13px;height:13px;stroke-width:2.4}
+.iwkov{font:700 calc(11px*var(--fz,1)) var(--mono);color:color-mix(in srgb,var(--acc,var(--pa)) 70%,#fff);letter-spacing:.04em}
+.iwkeys{position:relative;flex:1;min-width:0;border-radius:6px;overflow:hidden;background:#05070a;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06);touch-action:none;cursor:pointer}
+.iwkeys>i{position:absolute;top:0;box-sizing:border-box;display:flex;align-items:flex-end;justify-content:center}
+.iwkeys>i.wk{bottom:0;border-right:1px solid #1c2129;background:linear-gradient(180deg,#cfd5dd,#f2f4f7 70%,#dfe3e9);border-radius:0 0 4px 4px}
+.iwkeys>i.bk{height:60%;z-index:1;background:linear-gradient(180deg,#2a3038,#0b0e12);border-radius:0 0 3px 3px;box-shadow:0 2px 3px rgba(0,0,0,.6),inset 0 -2px 0 rgba(255,255,255,.08)}
+.iwkeys>i em{font:700 calc(9px*var(--fz,1)) var(--mono);font-style:normal;color:#5d6878;margin-bottom:3px;pointer-events:none}
+.iwkeys>i.wk.on{background:linear-gradient(180deg,color-mix(in srgb,var(--acc,var(--pa)) 55%,#fff),color-mix(in srgb,var(--acc,var(--pa)) 80%,#fff))}
+.iwkeys>i.bk.on{background:linear-gradient(180deg,color-mix(in srgb,var(--acc,var(--pa)) 80%,#000),var(--acc,var(--pa)))}

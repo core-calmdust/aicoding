@@ -867,7 +867,7 @@ T.add('es', {
 "outAmtH": "Cantidad: 0 % plano, 100 % la salida de línea de la máquina (las frecuencias de corte se mueven entre ambos)",
 "outNote": "Se oye en el WAV y el vídeo; NSF y demás exportaciones son el chip tal cual",
 "iwOpen": "Abrir este instrumento en una ventana de plugin",
-"iwH": "Ventana del instrumento: el editor lateral a lo ancho. En los chips de muestras también se editan aquí las muestras. Sigue la pista y el instrumento elegidos",
+"iwH": "Ventana de instrumento: una por pista (abre las que quieras). En los reproductores de muestras también se editan aquí. Tócalo en el teclado de abajo", "iwKbH": "Teclado: toca esta pista con este instrumento (más abajo en la tecla: más fuerte)", "iwKbOct": "Bajar / subir octava", "iwPick": "El instrumento que edita esta ventana",
 "iwSlotH": "Instrumento: clic para abrir el instrumento de esta pista en su ventana",
 "iwNone": "No hay instrumento que editar en esta pista",
 "unitDelT": "¿Quitar esta máquina?",
