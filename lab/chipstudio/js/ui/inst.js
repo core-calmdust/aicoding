@@ -44,6 +44,9 @@ class Panel {
     this.renderList(); this.renderEditor(); this.renderFx(); this.renderNote(); this.dpcmView();
   }
   get S() { return this.app.S; }
+  // the channel the editor is on (the app's; a plugin window's own: instwin.js), and a note heard on it
+  chan() { return this.app.chan(); }
+  hear(p, on) { if (on) this.app.preview(p, true, this.app.S.vel); else this.app.preview(null); }
   proj() { return this.app.proj(); }
   inst() { return this.proj().insts[this.S.inst]; }
   layer() { const I = this.inst(); return I ? I.layers[Math.min(this.S.layer, I.layers.length - 1)] : null; }
@@ -55,7 +58,7 @@ class Panel {
   renderList() {
     const B = this.listBox, P = this.proj(); B.innerHTML = '';
     // only the instruments made for the channel's family (CS.IFAM): a pulse instrument is not offered on the triangle
-    const kind = this.app.chan().kind, fam = CS.famOf(kind);
+    const kind = this.chan().kind, fam = CS.famOf(kind);
     const hd = h('div', 'bh'); hd.append(h('b', '', T('instLibHd')));   // [12-19 こあ「音色じゃなくてライブラリ表記に」]
     if (fam) { const f = h('span', 'ifam', CS.famName(fam)); f.title = T('famHelp'); hd.append(f); }
     const add = h('button', 'ib', '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>'); add.title = T('addInst');
@@ -139,7 +142,7 @@ class Panel {
     return sv;
   }
   ftiIn(bytes, fname) {
-    const kind = this.app.chan().kind, P = this.proj(); let r;
+    const kind = this.chan().kind, P = this.proj(); let r;
     try { r = CS.fti.read(bytes, kind); } catch (e) { this.app.toast(T('ftiBad') + (/^FTI:/.test(e.message) ? '' : ' ' + e.message), 4000); return; }
     // a file of another chip (an N163 .fti on a pulse part) goes to that chip's instruments: it is not offered here
     const here = CS.instFits(r.inst, kind);
@@ -152,7 +155,7 @@ class Panel {
     this.app.toast(T(here ? 'ftiLoaded' : 'ftiElse', { s: r.inst.name, f: CS.famName(r.inst.kind) }) + (w.length ? '　' + w.join(' / ') : ''), w.length ? 5000 : 2200);
   }
   ftiOut() {
-    const I = this.inst(), ch = this.app.chan(); if (!I || !CS.instFits(I, ch.kind)) return;
+    const I = this.inst(), ch = this.chan(); if (!I || !CS.instFits(I, ch.kind)) return;
     const li = Math.min(this.S.layer, I.layers.length - 1), r = CS.fti.write(I, li, ch);
     this.app.download(this.app.safeName(I.name + (I.layers.length > 1 ? ' ' + (I.layers[li].name || li + 1) : '')) + '.fti', r.file);
     const w = r.warn.map(k => k === 'ftiZone' ? T('ftiZone') : T('ftw_' + k));
@@ -161,7 +164,7 @@ class Panel {
   /* the knobs the channel has a line for (track.auto['p:' + pk]): marked, and standing at the line's value at the play
      position (the instrument's own value where it has none); App.posUI calls this as the song plays */
   follow() {
-    const A = this.app, id = A.S.ch, tr = A.song().tracks[id], has = tr && tr.auto && Object.keys(tr.auto).some(CS.isPar);
+    const A = this.app, id = this.S.ch, tr = A.song().tracks[id], has = tr && tr.auto && Object.keys(tr.auto).some(CS.isPar);
     if (!has && !this.autoShown) return; this.autoShown = false;
     const t = A.playPos();
     for (const el of this.edBox.querySelectorAll('[data-pk]')) {
@@ -194,7 +197,7 @@ class Panel {
       if (trim) { this.app.parTrimSet(trim, v); return; }
       o.set(v); this.app.instTouched();
     };
-    const begin = () => { trim = o.pk ? this.app.parTrimBegin('p:' + o.pk, v) : null; if (trim) v = trim.v0; else this.app.begin(o.scope || 'insts'); };
+    const begin = () => { trim = o.pk && this.chan().id === this.app.S.ch ? this.app.parTrimBegin('p:' + o.pk, v) : null; if (trim) v = trim.v0; else this.app.begin(o.scope || 'insts'); };
     const end = () => { if (trim) { this.app.parTrimEnd(trim); trim = null; } else this.app.commitInst(this); };
     const svg = w.querySelector('svg');
     svg.addEventListener('pointerdown', e => {
@@ -229,7 +232,7 @@ class Panel {
   ib(svg, title, on) { const b = h('button', 'ib s', '<svg viewBox="0 0 24 24">' + svg + '</svg>'); b.title = title; b.onclick = on; return b; }
   renderEditor() {
     const B = this.edBox; B.innerHTML = ''; const I = this.inst(); if (!I) return;
-    const ch = this.app.chan(), kind = ch.kind, L = this.layer(), acc = this.app.chipColor(ch.chip);
+    const ch = this.chan(), kind = ch.kind, L = this.layer(), acc = this.app.chipColor(ch.chip);
     if (kind !== 'dpcm' && !CS.instFits(I, kind)) return;   // none for this family yet: the list says so
     B.style.setProperty('--acc', acc); B.style.setProperty('--ic', I.color);
     // the device's face: name, the channel kind it is shown for, audition
@@ -237,11 +240,11 @@ class Panel {
     const sw = h('i', 'sw big'); sw.style.background = I.color;
     const nm = h('input', 'nmIn'); nm.value = I.name; nm.setAttribute('aria-label', T('instName'));
     nm.onchange = () => this.app.editProj(() => { I.name = nm.value.slice(0, 24) || I.name; });
-    const badge = h('span', 'kind', CS.kindLabel(this.app.chan()));
+    const badge = h('span', 'kind', CS.kindLabel(this.chan()));
     const pv = h('button', 'ib play', '<svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg>'); pv.title = T('play'); pv.onclick = () => this.app.auditionLayer(this.S.inst, this.S.layer);
     top.append(sw, nm, badge, pv);
     // [12-19 こあ「プラグインスタイルで音色編集できる画面も、右側にボタン」] the instrument in its plugin window (instwin.js)
-    if (!this.isWin && window.StudioInstWin) { const ow = h('button', 'ib iwbtn' + (window.StudioInstWin.isOpen() ? ' open' : ''), '<svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M3.5 9h17M7 7h.01M9.5 7h.01"/></svg>'); ow.title = T('iwOpen'); ow.onclick = () => window.StudioInstWin.open(this.app); top.append(ow); }
+    if (!this.isWin && window.StudioInstWin) { const ow = h('button', 'ib iwbtn' + (window.StudioInstWin.isOpen(this.app.S.ch) ? ' open' : ''), '<svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M3.5 9h17M7 7h.01M9.5 7h.01"/></svg>'); ow.title = T('iwOpen'); ow.onclick = () => window.StudioInstWin.open(this.app); top.append(ow); }
     B.append(top);
     // velocity zones (articulation): the zone strip, then one row of name, split / remove, velocity → volume and its curve
     const zm = this.mod(B, T('layers'), null, T('zonesHelp'));
@@ -455,13 +458,13 @@ class Panel {
       const ic = { HH: 'M4 9h16M7 9l5 9 5-9', CYM: 'M3 10c3-3 15-3 18 0M12 10v9', TOP: 'M3 10c3-3 15-3 18 0M12 10v9', TOM: 'M5 8h14v8H5zM5 8c0 2 14 2 14 0', SD: 'M5 9h14v7H5zM5 12h14', RIM: 'M5 9h14v7H5zM4 9l16-4', BD: 'M12 4a8 8 0 1 0 0.01 0M12 8a4 4 0 1 0 0.01 0' }, keys = CS.drumKeys(kind);
       for (let k = keys.length - 1; k >= 0; k--) {
         const b = h('button', 'pad', `<svg viewBox="0 0 24 24"><path d="${ic[keys[k]]}"/></svg><b>${keys[k]}</b><small>${CS.drumName(kind, k)}</small>`); b.title = CS.drumName(kind, k);
-        b.onpointerdown = () => { this.app.preview(k, true, this.app.S.vel); clearTimeout(this.app.audT); this.app.audT = setTimeout(() => this.app.preview(null), 400); };
+        b.onpointerdown = () => { this.hear(k, true); clearTimeout(this.app.audT); this.app.audT = setTimeout(() => this.hear(null), 400); };
         r.append(b);
       }
       m.append(r); return m;
     }
     if (kind === 'ay') {
-      const hf = CS.hwFor(this.proj(), 'ay', this.app.chan()), ssg = /^(pc88|pc98|aes)$/.test(hf), aym = hf === 'msx' || hf === 'bubble' || ssg, m = this.mod(B, ssg ? 'SSG' : aym ? 'PSG' : '5B', null, T(aym ? 'ayHelpM' : 'ayHelp')), r = h('div', 'krow'), mode = L.ay != null ? L.ay : 1;
+      const hf = CS.hwFor(this.proj(), 'ay', this.chan()), ssg = /^(pc88|pc98|aes)$/.test(hf), aym = hf === 'msx' || hf === 'bubble' || ssg, m = this.mod(B, ssg ? 'SSG' : aym ? 'PSG' : '5B', null, T(aym ? 'ayHelpM' : 'ayHelp')), r = h('div', 'krow'), mode = L.ay != null ? L.ay : 1;
       const bit = (b, v) => { L.ay = ((L.ay != null ? L.ay : 1) & ~b) | (v ? b : 0); if (b === 4 && v && !L.env) L.env = 8; };
       r.append(this.led('TONE', mode & 1, v => bit(1, v), T('ayTone')), this.led('NOISE', mode & 2, v => bit(2, v), T('ayNoise')), this.led('ENV', mode & 4, v => bit(4, v), T('ayEnv')));
       r.append(this.knob({ pk: 'np', cls: 'h', label: 'N', title: T('ayNp'), min: 0, max: 31, val: L.np != null ? L.np : 8, def: 8, set: v => { L.np = v; } }));
@@ -478,7 +481,7 @@ class Panel {
   // VRC7: the built-in instrument as a preset strip, or the custom one as two operators with knobs and their envelopes
   fmModule(B, L) {
     const sus = this.led('SUS', L.sus, v => { L.sus = v; }, T('fmSus'));
-    const hw = CS.hwFor(this.proj(), 'fm', this.app.chan()), om = hw === 'msx', ROM = CS.fmRom(hw), nms = T(om ? 'opll' : 'vrc7');
+    const hw = CS.hwFor(this.proj(), 'fm', this.chan()), om = hw === 'msx', ROM = CS.fmRom(hw), nms = T(om ? 'opll' : 'vrc7');
     const m = this.mod(B, T(om ? 'opllPatch' : 'vrc7Patch'), [sus], T(om ? 'fmSharedO' : 'fmShared')), pt = L.patch != null ? L.patch : 1;
     // the instrument as a pull-down (one row), with copy-to-custom beside it for the built-in ones
     const row = h('div', 'fmsel'), sel = h('select');
@@ -517,7 +520,7 @@ class Panel {
      loudness; a modulator's is the tone's brightness. */
   fm4Module(B, L) {
     if (!L.fm || L.fm === CS.FM4_DEF) L.fm = CS.clone(CS.FM4_DEF); else { const n = CS.fm4Norm(L.fm); Object.assign(L.fm, n); }
-    const F = L.fm, opm = (this.app.chan() || {}).chip === 'YM2151', car = () => CS.FM4_CARRIERS[F.alg & 7];
+    const F = L.fm, opm = (this.chan() || {}).chip === 'YM2151', car = () => CS.FM4_CARRIERS[F.alg & 7];
     const m = this.mod(B, T('fm4'), null, T('fm4H'));
     // the algorithms: where each operator's output goes (1 is the top-left; a ring on 1 is its feedback)
     const POS = [[[3, 12], [13, 12], [23, 12], [33, 12]], [[5, 6], [5, 18], [17, 12], [29, 12]], [[17, 5], [5, 18], [17, 18], [29, 12]], [[5, 6], [17, 6], [17, 18], [29, 12]],
@@ -837,10 +840,10 @@ class Panel {
     const rm = h('button', 'wt', '−'); rm.title = T('delWave'); rm.disabled = W.length <= 1; rm.onclick = () => ed(() => { W.splice(wi, 1); this.S.wave = Math.max(0, wi - 1); });
     tabs.append(add, rm);
     const m = this.mod(B, T('waves'), [tabs], pc ? T('pceWaveH') : sc ? T('sccWaveH') : kw ? T('kwWaveH') : gb ? T('gbWaveH') : null);
-    if (sc && this.app.chan().nid === 'K5') m.append(h('small', 'warn', T('sccK5')));   // the SCC's fifth voice reads the fourth's wave
+    if (sc && this.chan().nid === 'K5') m.append(h('small', 'warn', T('sccK5')));   // the SCC's fifth voice reads the fourth's wave
     if (pc) {   // the PC Engine's CH5-6 play noise instead of the wave (the note sets its rate)
       const r = h('div', 'krow'); r.append(this.led('NOISE', !!L.noi, v => { L.noi = v; }, T('pceNoi')));
-      const ch = this.app.chan(); if (L.noi && ch.idx < 4) r.append(h('small', 'warn', T('pceNoiCh')));
+      const ch = this.chan(); if (L.noi && ch.idx < 4) r.append(h('small', 'warn', T('pceNoiCh')));
       m.append(r);
     }
     const cv = h('canvas', 'wave'); m.append(cv); const G = { cv, arr: () => L[key][this.S.wave], top, signed: sc }; this.waveG = G; this.bindWave(G);
@@ -1006,7 +1009,7 @@ class Panel {
     if (!B0) { this.noteBox.hidden = true; if (this.app.insp) this.app.insp.note(); return; }
     const B = B0; const S = this.S, sel = [...S.sel], P = this.proj();
     if (!sel.length) return;
-    const one = sel.length === 1 ? sel[0] : null, ch = this.app.chan();
+    const one = sel.length === 1 ? sel[0] : null, ch = this.chan();
     const grid = h('div', 'ngrid');
     const field = (lab, el) => { const w = h('label', 'nf'); w.append(h('span', '', lab), el); grid.append(w); return el; };
     // [12-17 こあ「ノート情報もクオンタイズの指針に合わせる」] values as the inspector's fields (blank while unset, dragged
@@ -1062,7 +1065,7 @@ class Panel {
     }
     field(T('fxRtg'), num(fx('rtg'), 0, 255, (n, v) => setFx(n, 'rtg', v))).title = T('fxRtgH');
     if (fits('pan')) {   // the note's own pan (stereo hardware): as the track, or left / both / right (the PC Engine also between)
-      const ps = h('select'), fine = CS.panKind(this.app.chan()) === 'fine', opts = [['', T('notePanTrk')], ['-100', T('pan_L')]].concat(fine ? [['-50', T('pan_L') + ' 50']] : [], [['0', T('pan_C')]], fine ? [['50', T('pan_R') + ' 50']] : [], [['100', T('pan_R')]]);
+      const ps = h('select'), fine = CS.panKind(this.chan()) === 'fine', opts = [['', T('notePanTrk')], ['-100', T('pan_L')]].concat(fine ? [['-50', T('pan_L') + ' 50']] : [], [['0', T('pan_C')]], fine ? [['50', T('pan_R') + ' 50']] : [], [['100', T('pan_R')]]);
       const cur = same(n => (n.fx && n.fx.pan != null ? String(n.fx.pan) : ''));
       for (const [v, l] of opts) { const o = h('option', '', l); o.value = v; ps.append(o); }
       if (cur !== '' && !opts.some(o => o[0] === cur)) { const o = h('option', '', cur); o.value = cur; ps.append(o); }
@@ -1091,13 +1094,13 @@ class Panel {
   /* the sample module's head (the S-DSP, the SPU, Paula): [12-19 こあ] ▶ plays the sample (at its root, a kit's first),
      サンプル… opens the SAMPLER window on it (sampler.js) */
   smpBtns(S, lib) {
-    const k = () => Math.min(S.smp, Math.max(0, lib.length - 1)), kind = this.app.chan().kind;
+    const k = () => Math.min(S.smp, Math.max(0, lib.length - 1)), kind = this.chan().kind;
     const ap = h('button', 'tb sm ico smpaud', '<svg viewBox="0 0 24 24"><path d="M7 5l12 7-12 7z"/></svg>'); ap.title = T('smpAud'); ap.disabled = !lib.length;
     ap.onclick = () => this.samples.audition(k());
     const lb = h('button', 'tb sm', T('spcLib')); lb.title = T('spcLibH'); lb.onclick = () => window.StudioSampler.open(this.app, kind, k());
     return [ap, lb];
   }
-  dpcmView() { const k = this.app.chan().kind, on = k === 'dpcm'; this.listBox.hidden = on; this.edBox.hidden = on; this.smpBox.hidden = !on; if (on) this.samples.render(); return on; }
+  dpcmView() { const k = this.chan().kind, on = k === 'dpcm'; this.listBox.hidden = on; this.edBox.hidden = on; this.smpBox.hidden = !on; if (on) this.samples.render(); return on; }
   refresh(what) {
     if (this === this.app.panel && window.StudioInstWin && (!what || what.includes('ed') || what.includes('list'))) setTimeout(() => window.StudioInstWin.sync(), 0);   // (the plugin window follows)
     if (this.dpcmView() && !what) { this.renderFx(); this.renderNote(); return; }

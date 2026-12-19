@@ -867,7 +867,7 @@ T.add('pt', {
 "outAmtH": "Quantidade: 0 % plano, 100 % a saída de linha da máquina (as frequências de corte se movem entre os dois)",
 "outNote": "Vale para o WAV e o vídeo; NSF e outras exportações são o chip em si",
 "iwOpen": "Abrir este instrumento numa janela de plugin",
-"iwH": "Janela do instrumento: o editor lateral em tela larga. Nos chips de amostras as amostras também são editadas aqui. Acompanha a faixa e o instrumento escolhidos",
+"iwH": "Janela de instrumento: uma por faixa (abra quantas quiser). Nos reprodutores de amostras, as amostras também são editadas aqui. Toque no teclado abaixo", "iwKbH": "Teclado: toque esta faixa com este instrumento (mais abaixo na tecla: mais forte)", "iwKbOct": "Oitava abaixo / acima", "iwPick": "O instrumento que esta janela edita",
 "iwSlotH": "Instrumento: clique para abrir o instrumento desta faixa na janela",
 "iwNone": "Não há instrumento para editar nesta faixa",
 "unitDelT": "Remover esta máquina?",

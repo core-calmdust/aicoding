@@ -135,7 +135,7 @@ class Mixer {
     b.dataset.ch = c.id; b.style.setProperty('--fc', A.chipColor(c.chip));
     if (I) { sw.style.background = I.color; nm.textContent = I.name; b.title = T('iwSlotH') + '\n' + I.name; } else { nm.textContent = c.kind === 'dpcm' ? 'DPCM' : '—'; b.title = T('iwSlotH'); b.disabled = c.kind === 'dpcm'; }
     b.append(sw, nm);
-    if (window.StudioInstWin && window.StudioInstWin.isOpen() && c.id === A.S.ch) b.classList.add('open');
+    if (window.StudioInstWin && window.StudioInstWin.isOpen(c.id)) b.classList.add('open');
     b.onclick = () => { if (window.StudioInstWin) window.StudioInstWin.open(A, c.id); };
     return b;
   }

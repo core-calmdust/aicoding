@@ -867,7 +867,7 @@ T.add('id', {
 "outAmtH": "Takaran: 0% datar, 100% keluaran line mesin itu (frekuensi high-pass dan low-pass bergeser di antaranya)",
 "outNote": "Berlaku pada WAV dan video; NSF dan ekspor lain adalah chip itu sendiri",
 "iwOpen": "Buka instrumen ini di jendela plugin",
-"iwH": "Jendela instrumen: editor samping dalam tampilan lebar. Untuk chip sampel, sampel juga disunting di sini. Mengikuti trek dan instrumen yang dipilih",
+"iwH": "Jendela instrumen: satu per trek (buka sebanyak apa pun). Untuk pemutar sampel, sampel juga diedit di sini. Mainkan di keyboard bawah", "iwKbH": "Keyboard: mainkan trek ini dengan instrumen ini (makin bawah pada tuts: makin keras)", "iwKbOct": "Oktaf turun / naik", "iwPick": "Instrumen yang diedit jendela ini",
 "iwSlotH": "Instrumen: klik untuk membuka instrumen trek ini di jendela plugin",
 "iwNone": "Tidak ada instrumen untuk disunting di trek ini",
 "unitDelT": "Lepas mesin ini?",

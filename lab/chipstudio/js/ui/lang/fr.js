@@ -867,7 +867,7 @@ T.add('fr', {
 "outAmtH": "Dosage : 0 % neutre, 100 % la sortie ligne de la machine (les fréquences de coupure se déplacent entre les deux)",
 "outNote": "Appliqué au WAV et à la vidéo ; NSF et autres exports sont la puce elle-même",
 "iwOpen": "Ouvrir cet instrument dans une fenêtre de plugin",
-"iwH": "Fenêtre d’instrument : l’éditeur latéral en grand. Pour les puces à échantillons, on y édite aussi les échantillons. Suit la piste et l’instrument choisis",
+"iwH": "Fenêtre d'instrument : une par piste (autant que vous voulez). Pour les lecteurs d'échantillons, on les édite ici aussi. Jouez-le sur le clavier en bas", "iwKbH": "Clavier : jouer cette piste avec cet instrument (plus bas sur la touche : plus fort)", "iwKbOct": "Octave plus bas / plus haut", "iwPick": "L'instrument édité dans cette fenêtre",
 "iwSlotH": "Instrument : clic pour ouvrir l’instrument de cette piste dans sa fenêtre",
 "iwNone": "Aucun instrument à éditer sur cette piste",
 "unitDelT": "Retirer cette machine ?",
