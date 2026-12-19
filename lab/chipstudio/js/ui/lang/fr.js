@@ -1082,5 +1082,6 @@ T.add('fr', {
 "ccLearnH": "Apprentissage : appuyez, puis bougez un bouton ou fader (ou la molette de bend) de votre appareil MIDI pour donner ce CC à cette ligne (Échap annule)",
 "ccLearnGo": "Bougez le bouton MIDI pour {k} (Échap annule)",
 "ccCommon": "CC courants",
-"ccAll": "Tous les CC (0–119)"
+"ccAll": "Tous les CC (0–119)",
+"arrBig": "Agrandir seulement la piste choisie (faites glisser son bord inférieur pour la hauteur, double-clic pour rétablir)"
 });

@@ -1082,5 +1082,6 @@ T.add('zh', {
 "ccLearnH": "学习：按下后转动 MIDI 设备的旋钮、推子（或弯音轮），该 CC 即分配给这条线（Esc 取消）",
 "ccLearnGo": "请转动要分配给 {k} 的 MIDI 旋钮（Esc 取消）",
 "ccCommon": "常用 CC",
-"ccAll": "全部 CC（0–119）"
+"ccAll": "全部 CC（0–119）",
+"arrBig": "只放大选中的音轨（拖动其下边缘调整高度，双击复原）"
 });
