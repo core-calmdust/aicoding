@@ -60,11 +60,16 @@ const Plugs = {
   poke() { this.dirt = true; this.loop(); },
   // a report from the sound (audio.js, 30 a second): something to show while it is not silent
   heard(d) { const pk = d && d.pk; if (A0(this) && (A0(this).playing || pk && Math.max(pk[0], pk[1]) > 1e-4)) { this.sigT = performance.now(); this.loop(); } },
+  /* [12-19 こあ「GPU 負荷も」] something in the windows that moves by itself (a window's tick: the meters, the spectra; the
+     knobs that follow the master's lines while playing): only then are frames asked for. The sounds' windows (instwin.js)
+     and the sampler have none, and a frame asked for at every refresh made the page put itself together each time */
+  moves() { const A = this.app; for (const id in this.wins) { const W = this.wins[id]; if (W && W.o.tick) return true; } return !!(A && A.playing && A.song().mfxAuto && this.ak.size); },
   loop() {
-    if (this.raf || !Object.keys(this.wins).length) return;
+    if (this.raf || !Object.keys(this.wins).length || !this.moves()) return;
     const step = t => { this.raf = 0; const ids = Object.keys(this.wins); if (!ids.length) return;
       const A = this.app, live = !!(A && A.playing) || performance.now() - (this.sigT || 0) < 4000;
       if (!live && !this.dirt) { this.lastT = 0; return; }
+      if (!this.moves()) { this.lastT = 0; this.dirt = false; return; }
       if (this.lastT && t - this.lastT < 1000 / 60 - 4 && !this.dirt) { this.raf = requestAnimationFrame(step); return; }
       this.lastT = t; this.dirt = false;
       if (A && A.playing && A.song().mfxAuto) for (const e of this.ak) { if (e.isConnected) e.upd(); else this.ak.delete(e); } for (const id of ids) { const W = this.wins[id]; if (W && W.o.tick && !document.hidden) W.o.tick(t, W); } this.raf = requestAnimationFrame(step); };

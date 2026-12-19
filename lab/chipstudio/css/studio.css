@@ -190,7 +190,11 @@ canvas.wave.mod{height:64px;margin-top:6px}
 .nacts .tb{height:30px;font-size:calc(16px*var(--fz,1))}
 /* the instrument editor as a device: a face plate, then modules (zones, voice, chord arpeggio, macros) like a rack plug-in.
    --acc is the channel's chip colour (rims, knob arcs, LEDs), --ic the instrument's own colour (what it draws). */
-.insted{flex:none;padding:0;overflow:hidden;background:linear-gradient(180deg,#171e29,#131922 120px);border-color:var(--line2)}
+.insted{flex:none;padding:0;background:linear-gradient(180deg,#171e29,#131922 120px);border-color:var(--line2)}
+/* [12-19 こあ「GPU 負荷も削減できるところ」] the box does not clip (overflow): a rounded clip around the canvases in it (the
+   map, the graphs, the waves, each a layer of its own) made the screen draw the whole box apart and mask it, at every frame
+   something in it changed. Its corners are the head's own instead */
+.insted>.devhd{border-radius:9px 9px 0 0}
 .devhd{display:flex;align-items:center;gap:8px;padding:9px 10px;background:#0f141c;border-bottom:1px solid var(--line);box-shadow:inset 0 2px 0 var(--acc)}
 .devhd .nmIn{background:transparent;border-color:transparent;font-size:calc(19.5px*var(--fz,1));letter-spacing:.02em;padding:0 6px}
 .devhd .nmIn:hover,.devhd .nmIn:focus{border-color:var(--line2);background:var(--p1)}
@@ -446,7 +450,7 @@ canvas.taps{height:24px;margin-top:6px}
 .mxr{display:flex;gap:8px;flex:1;min-height:0}
 .mxc{width:84px;display:flex;flex-direction:column;align-items:center;gap:6px;background:var(--p2);border:1px solid var(--line);border-radius:10px;padding:8px 4px 6px}
 .mxc.on{border-color:var(--c);box-shadow:inset 0 0 0 1px var(--c)}
-.mxc.off .mxm,.mxc.off .mxk{opacity:.4}
+.mxc.off .mxm{opacity:.4}   /* (the knob dims with it: its picture, mixer.js knobSprite) */
 .mxn{font:700 calc(16px*var(--fz,1)) var(--mono);color:var(--tx);cursor:pointer;letter-spacing:.04em}
 .mxb{flex:1;min-height:120px;display:flex;gap:8px;width:100%;justify-content:center}
 .mxm{width:10px;border-radius:3px;background:#0b0f15;position:relative;overflow:hidden}
@@ -454,9 +458,6 @@ canvas.taps{height:24px;margin-top:6px}
 .mxf{width:40px;position:relative;cursor:ns-resize;touch-action:none}
 .mxt{position:absolute;left:50%;top:0;bottom:0;width:5px;margin-left:-2.5px;border-radius:2px;background:#0b0f15;box-shadow:inset 0 0 0 1px var(--line2)}
 .mxu{position:absolute;left:3px;right:3px;bottom:66.667%;height:1px;background:var(--mu);opacity:.6}
-.mxk{position:absolute;left:1px;right:1px;height:18px;margin-bottom:-9px;border-radius:4px;background:linear-gradient(#e6ebf2,#9aa6b5);box-shadow:0 2px 4px rgba(0,0,0,.5),inset 0 -2px 0 rgba(0,0,0,.25);pointer-events:none}
-.mxk::after{content:'';position:absolute;left:4px;right:4px;top:8px;height:2px;background:#2a3340}
-.mxc.oo .mxk{background:linear-gradient(#c9d1dc,#7e8a99)}
 .mxv{font:600 calc(14.5px*var(--fz,1)) var(--mono);color:var(--mu);font-style:normal;cursor:pointer;user-select:none}
 .mxbt{display:flex;gap:3px}
 .mxq{position:absolute;right:12px;top:10px}
@@ -540,7 +541,7 @@ body.dropping::after{content:'';position:fixed;inset:6px;border:2px dashed var(-
 /* the BITBOX import dialog: a music.js from a file, above the games */
 .bbfile{grid-column:1/-1;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:2px 0 10px;margin-bottom:4px;border-bottom:1px solid var(--line2)}
 .bbfile small{color:var(--mu);font-size:calc(13px*var(--fz,1))}
-.mxc.auto .mxk{background:linear-gradient(#bfeaff,#4fb6e8)}.tmx.auto .tmk{background:linear-gradient(90deg,#bfeaff,#4fb6e8)}
+.tmx.auto .tmk{background:linear-gradient(90deg,#bfeaff,#4fb6e8)}
 .arrauto{position:absolute;left:3px;top:21px;z-index:4;display:flex;align-items:center;width:74px;height:21px;padding:0 14px 0 5px;border-radius:5px;border:1px solid var(--line2);background:#0c1118 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23889' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 4px center/8px;color:var(--mu);font:700 calc(11.5px*var(--fz,1)) var(--ui);cursor:pointer;text-align:left}
 .arrauto span{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .arrauto.on{color:#10141a}.arrauto.lm-vol{background-color:#7fd6ff;border-color:#7fd6ff}.arrauto.lm-exp{background-color:#f2c14e;border-color:#f2c14e}.arrauto.lm-mod{background-color:#c792ff;border-color:#c792ff}.arrauto.lm-pb{background-color:#ff8f7a;border-color:#ff8f7a}.arrauto.lm-pan{background-color:#7ce0a8;border-color:#7ce0a8}.arrauto.lm-par{background-color:#ff8fd0;border-color:#ff8fd0}
@@ -838,8 +839,6 @@ body.dropping::after{content:'';position:fixed;inset:6px;border:2px dashed var(-
 .mxm::before{content:'';position:absolute;inset:0;z-index:1;background:repeating-linear-gradient(0deg,transparent 0 3px,#070a0f 3px 4px);pointer-events:none}
 .mxf::before{content:'';position:absolute;left:4px;right:4px;top:0;bottom:0;background:repeating-linear-gradient(0deg,rgba(255,255,255,.12) 0 1px,transparent 1px 10%);-webkit-mask:linear-gradient(90deg,#000 0 6px,transparent 6px calc(100% - 6px),#000 calc(100% - 6px));mask:linear-gradient(90deg,#000 0 6px,transparent 6px calc(100% - 6px),#000 calc(100% - 6px));pointer-events:none}
 .mxt{width:6px;margin-left:-3px;background:#05070b}
-.mxk{height:22px;margin-bottom:-11px;border-radius:4px;background:linear-gradient(180deg,#f1f4f8,#c4ccd7 45%,#8d98a7 55%,#b9c2ce);border:1px solid rgba(0,0,0,.35)}
-.mxk::after{top:9px;left:3px;right:3px;height:2px;background:var(--c);box-shadow:0 0 6px var(--c)}
 .mxv{color:#c6cfdb}
 /* dialogs */
 .dlg{background:rgba(4,6,10,.55);-webkit-backdrop-filter:blur(6px) saturate(1.1);backdrop-filter:blur(6px) saturate(1.1)}
@@ -913,15 +912,12 @@ body.dropping::after{content:'';position:fixed;inset:6px;border:2px dashed var(-
 /* wider strips and faders (こあ 12-16) */
 .mxc{width:104px}
 .mxf{width:54px}
-.mxk{left:4px;right:4px}
 .mxpn{margin:2px 0 4px}
 
 /* the master strip: apart from the chips, a cool steel colour, two meters (the output's peaks in dB) and a clip light */
 .mxmg{margin-left:auto;padding-left:14px;border-left:1px solid rgba(255,255,255,.06)}
 .mxmst{width:118px}
 .mxmst .mxn{cursor:default;letter-spacing:.14em;font-size:calc(13.5px*var(--fz,1))}
-.mxmst .mxk{background:linear-gradient(180deg,#fff4dc,#ffd98a 45%,#c9973c 55%,#f0c46a)}
-.mxmst .mxk::after{background:#5a3b00;box-shadow:none}
 .mxmst .mxv{font-size:calc(13px*var(--fz,1));white-space:nowrap}
 .mxdb{font:600 calc(10px*var(--fz,1)) var(--mono);color:#5c6878;letter-spacing:.04em;white-space:nowrap}
 /* the peak hold: CLIP light and the highest peak in dB; red above 0 dB, a click resets it */
@@ -975,11 +971,8 @@ body.dropping::after{content:'';position:fixed;inset:6px;border:2px dashed var(-
 .mxbus{width:112px;margin-left:6px;background:linear-gradient(180deg,color-mix(in srgb,var(--c) 16%,#1b2330),#121822 45%,#0f141c);border-color:color-mix(in srgb,var(--c) 38%,transparent)}
 .mxbus::after{content:'';position:absolute;left:-8px;top:10%;bottom:10%;width:1px;background:rgba(255,255,255,.07)}
 .mxbus .mxn{cursor:default;letter-spacing:.16em;font-size:calc(13.5px*var(--fz,1));color:var(--c)}
-.mxbus .mxk{background:linear-gradient(180deg,#f6f8fb,#d5dbe3 45%,#9aa5b3 55%,#c8d0da)}
-.mxbus .mxk::after{height:3px;top:8.5px}
 .mxbus .mxv{font-size:calc(13px*var(--fz,1));white-space:nowrap}
 .mxbus .bsig text{font:700 calc(24px*var(--fz,1)) var(--mono);fill:var(--c);opacity:.85}.mxbus .bsig em{color:var(--c);opacity:.7}
-.mxbus.off .mxk{opacity:.4}
 /* the channel's name at the strip's foot (こあ 12-16): it wraps; every strip takes the tallest name's height (--mxnh) */
 .mxc .mxn{order:9;min-height:var(--mxnh,auto);margin-top:2px;white-space:normal;text-align:center;line-height:1.15;word-break:break-word;flex-wrap:wrap}
 .mxc .mxn .kg{flex:none}
@@ -1735,3 +1728,7 @@ select.spop-on{border-color:color-mix(in srgb,var(--acc,var(--ac)) 60%,transpare
 .phc{position:absolute;left:0;top:0;width:0;height:0;overflow:hidden;pointer-events:none;contain:strict}
 .phl{position:absolute;left:0;top:0;width:14px;height:100%;pointer-events:none;will-change:transform}
 .phl canvas{position:absolute;left:0;top:0;display:block;width:14px;height:0;pointer-events:none}
+
+/* the faders' knobs are pictures (mixer.js kpos / knobSprite, 12-19): a box over the track and the knob's margin above and
+   below that never moves; the knob's picture moves in it (background-position) */
+.mxkc{position:absolute;left:0;top:-12px;width:100%;height:calc(100% + 24px);pointer-events:none;background-repeat:no-repeat}

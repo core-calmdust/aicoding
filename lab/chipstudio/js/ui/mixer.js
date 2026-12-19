@@ -15,6 +15,44 @@ const setV = (e, v) => { const s = (+v).toFixed(3).slice(0, -1); if (e._v !== s)
 const toY = v => (v <= UNITY ? (v / UNITY) * (2 / 3) : 2 / 3 + ((v - UNITY) / (CS.MIX_MAX - UNITY)) * (1 / 3));
 const fromY = y => (y <= 2 / 3 ? (y / (2 / 3)) * UNITY : UNITY + ((y - 2 / 3) / (1 / 3)) * (CS.MIX_MAX - UNITY));
 
+/* the faders' knobs (pictures, see Mixer.kpos): the look of the knobs that were elements (studio.css until 12-19):
+   22 px tall, 4 px in from the track's sides, a 1 px dark rim, rounded 4 px, a soft shadow below and a darker bottom
+   edge inside, and across the middle a line in the chip's colour with its glow (the master's: dark, no glow; the bus's:
+   3 px). A volume line (auto) and an on/off channel (oo) have their own two-colour faces. */
+const KNOB_PAD = 12;
+const KNOB_LOOK = {
+  strip: { face: [['#f1f4f8', 0], ['#c4ccd7', .45], ['#8d98a7', .55], ['#b9c2ce', 1]] },
+  bus: { face: [['#f6f8fb', 0], ['#d5dbe3', .45], ['#9aa5b3', .55], ['#c8d0da', 1]], line: { top: 8.5, h: 3 } },
+  master: { face: [['#fff4dc', 0], ['#ffd98a', .45], ['#c9973c', .55], ['#f0c46a', 1]], line: { col: '#5a3b00', glow: false } },
+  auto: { face: [['#bfeaff', 0], ['#4fb6e8', 1]] },
+  oo: { face: [['#c9d1dc', 0], ['#7e8a99', 1]] },
+};
+const KNOB_PICS = new Map();
+function knobSprite(look, off, c, W, d) {
+  const k = [look, off, c, W, d].join('|'); let u = KNOB_PICS.get(k); if (!u) { u = knobDraw(look, off, c, W, d).toDataURL(); KNOB_PICS.set(k, u); } return u;
+}
+function knobDraw(look, off, c, W, d) {
+  const L = KNOB_LOOK[look], P = KNOB_PAD, kh = 22, kw = W - 8, sp = document.createElement('canvas');
+  sp.width = Math.round(W * d); sp.height = Math.round((kh + 2 * P) * d);
+  const one = document.createElement('canvas'); one.width = sp.width; one.height = sp.height;   // the knob at full strength (dimmed as one, as CSS opacity)
+  const g = one.getContext('2d'); g.scale(d, d);
+  const x = 4, y = P, rr = (x0, y0, w, h, r) => { g.beginPath(); g.roundRect(x0, y0, w, h, r); };
+  const face = (y0, y1) => { const gr = g.createLinearGradient(0, y0, 0, y1); for (const [col, t] of L.face) gr.addColorStop(t, col); return gr; };
+  // the shadow below (0 2px 4px rgba(0,0,0,.5)) with the face
+  g.save(); g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 4 * d; g.shadowOffsetY = 2 * d; rr(x, y, kw, kh, 4); g.fillStyle = face(y + 1, y + kh - 1); g.fill(); g.restore();
+  g.save(); rr(x, y, kw, kh, 4); g.clip();
+  // (the face is laid over the inside and repeats into the rim: its last colour at the top row, its first at the bottom)
+  g.fillStyle = L.face[L.face.length - 1][0]; g.fillRect(x, y, kw, 1); g.fillStyle = L.face[0][0]; g.fillRect(x, y + kh - 1, kw, 1);
+  // the darker bottom edge inside (inset 0 -2px 0 rgba(0,0,0,.25)), round with the inside's corners
+  g.save(); rr(x + 1, y + 1, kw - 2, kh - 2, 3); g.clip(); g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.rect(x, y, kw, kh); g.roundRect(x + 1, y - 1, kw - 2, kh - 2, 3); g.fill('evenodd'); g.restore();
+  // the rim
+  rr(x + .5, y + .5, kw - 1, kh - 1, 3.5); g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 1; g.stroke();
+  g.restore();
+  // the line across, in the chip's colour with its glow
+  const ln = Object.assign({ top: 9, h: 2, col: c, glow: true }, L.line);
+  g.save(); if (ln.glow) { g.shadowColor = ln.col; g.shadowBlur = 6 * d; } g.fillStyle = ln.col; g.fillRect(x + 4, y + 1 + ln.top, kw - 8, ln.h); g.restore();
+  const o = sp.getContext('2d'); o.globalAlpha = off ? .4 : 1; o.drawImage(one, 0, 0); return sp;
+}
 class Mixer {
   constructor(app) {
     this.app = app; this.el = document.querySelector('.mixw'); this.lv = {}; this.strips = {};
@@ -92,7 +130,7 @@ class Mixer {
     const nm = h('b', 'mxn'), tn = CS.trackName(A.song(), c); nm.append(h('span', 'mxnt', '')); nm.lastChild.textContent = tn; nm.title = tn + '\n' + c.short + ' · ' + CS.kindLabel(c); { const g = document.createElement('i'); g.className = 'kg'; g.dataset.k = CS.glyphOf(c.kind); nm.prepend(g); }
     if (CS.regColor) { nm.classList.add('rc'); nm.style.setProperty('--rc', CS.regColor(c)); }   // the name plate in the channel's region colour (こあ 12-18)
     nm.onclick = () => A.pickChannel(c.id);
-    const body = h('div', 'mxb'), meter = h('i', 'mxm'), fd = h('div', 'mxf'), rail = h('i', 'mxt'), uni = h('i', 'mxu'), knob = h('i', 'mxk');
+    const body = h('div', 'mxb'), meter = h('i', 'mxm'), fd = h('div', 'mxf'), rail = h('i', 'mxt'), uni = h('i', 'mxu'), knob = h('i', 'mxkc');
     fd.append(rail, uni, knob); body.append(meter, fd); st.dataset.ch = c.id; fd.dataset.lk = 'vol';   // (learn: the fader picks the channel's volume line)
     const num = h('em', 'mxv'); num.title = T('mixReset');
     const btns = h('div', 'mxbt');
@@ -105,7 +143,7 @@ class Mixer {
     if (window.DACUI && DACUI.has(CS.busKey(c))) st.append(DACUI.gap(CS.busKey(c), A));   // (under the bus's DAC slot: the faders line up)
     if (CS.panKind(c)) st.append(this.pan(c)); else if (CS.isMulti(A.P) || CS.hwPans(c.hw)) st.append(this.monoPan(c));   // a stack's mono machine, a stereo machine's mono chip (the MD's PSG …): the knob's place kept, so the faders line up   // the panner above the fader, as on a desk
     st.append(body, num, btns, nm);   // [12-16 こあ] the name at the foot, as a desk's scribble strip
-    const show = v => { st.classList.toggle('auto', this.auto(c.id)); const b = toY(v), t = this.onOff(c) ? (v > 0 ? 'ON' : 'OFF') : Math.round(v) + '%'; this.kpos(knob, fd, b); if (num.textContent !== t) num.textContent = t; st.classList.toggle('off', v <= 0); };
+    const show = v => { st.classList.toggle('auto', this.auto(c.id)); const b = toY(v), t = this.onOff(c) ? (v > 0 ? 'ON' : 'OFF') : Math.round(v) + '%'; if (num.textContent !== t) num.textContent = t; st.classList.toggle('off', v <= 0); this.kpos(knob, fd, b); };
     show(this.val(c.id));
     this.strips[c.id] = { st, meter, show }; if (!this.minis) this.minis = {};
     // dragging: one undo step for the whole move, the sound follows as it goes
@@ -146,7 +184,7 @@ class Mixer {
      the NSF, VGM and ROM keep the chip's own level. */
   busStrip(k, ids, pn) {
     const A = this.app, S = A.S, st = h('div', 'mxc mxbus'), nm = h('b', 'mxn', 'BUS'), body = h('div', 'mxb'), meter = h('i', 'mxm');
-    const fd = h('div', 'mxf'), knob = h('i', 'mxk'), num = h('em', 'mxv'), btns = h('div', 'mxbt');
+    const fd = h('div', 'mxf'), knob = h('i', 'mxkc'), num = h('em', 'mxv'), btns = h('div', 'mxbt');
     fd.append(h('i', 'mxt'), h('i', 'mxu'), knob); body.append(meter, fd); st.title = T('busH'); num.title = T('mixReset');
     /* (12-18) the bus's DAC model (dacui.js): a fixed slot, off by default, at the top where the channels have their
        instrument slots ([12-19 こあ「バスのプラグイン位置が下がってる」]: first, not under a gap of that height); the gap
@@ -162,7 +200,7 @@ class Mixer {
     const MX = CS.BUS_MAX, toYb = v => (v <= 100 ? v / 100 * (2 / 3) : 2 / 3 + (v - 100) / (MX - 100) / 3), fromYb = y => (y <= 2 / 3 ? y / (2 / 3) * 100 : 100 + (y - 2 / 3) * 3 * (MX - 100));
     fd.dataset.lk = 'bus'; fd.dataset.bus = k;   // (learn: the fader picks the bus track's line)
     const val = () => this.busV(k);
-    const show = v => { st.classList.toggle('auto', !!CS.busPts(A.song(), k)); this.kpos(knob, fd, toYb(v)); num.textContent = CS.masterDb(v); st.classList.toggle('off', v <= 0 || this.busSilent(k)); };
+    const show = v => { st.classList.toggle('auto', !!CS.busPts(A.song(), k)); num.textContent = CS.masterDb(v); st.classList.toggle('off', v <= 0 || this.busSilent(k)); this.kpos(knob, fd, toYb(v)); };
     show(val());
     const set = (v, live) => { const sg = A.song(); if (this.busTrim(k, v)) { show(val()); A.sendSong(); if (!live) A.save(); return; } if (v === 100) { if (sg.bus) { delete sg.bus[k]; if (!Object.keys(sg.bus).length) delete sg.bus; } } else (sg.bus || (sg.bus = {}))[k] = v; show(v); A.sendSong(); if (!live) A.save(); };
     const at = e => { const r = fd.getBoundingClientRect(); let v = Math.round(fromYb(Math.max(0, Math.min(1, (r.bottom - e.clientY) / r.height)))); if (Math.abs(v - 100) <= 2) v = 100; return v; };
@@ -191,7 +229,7 @@ class Mixer {
     const A = this.app, grp = h('div', 'mxg mxmg'), row = h('div', 'mxr');
     grp.style.setProperty('--c', '#ffffff'); grp.append(h('div', 'mxh', 'MASTER'), row);
     const st = h('div', 'mxc mxmst'), nm = h('b', 'mxn', 'L · R'), body = h('div', 'mxb'), mL = h('i', 'mxm'), mR = h('i', 'mxm');
-    const fd = h('div', 'mxf'), knob = h('i', 'mxk'), num = h('em', 'mxv'), pkb = h('div', 'mxpk'), clip = h('i', 'mxcl', 'CLIP'), pkn = h('b', '', '−∞');
+    const fd = h('div', 'mxf'), knob = h('i', 'mxkc'), num = h('em', 'mxv'), pkb = h('div', 'mxpk'), clip = h('i', 'mxcl', 'CLIP'), pkn = h('b', '', '−∞');
     pkb.append(clip, pkn); pkb.title = T('masterPkH');
     fd.append(h('i', 'mxt'), h('i', 'mxu'), knob); body.append(mL, fd, mR); st.append(this.outSlot()); if (window.MFXUI) { st.append(window.MFXUI.slots()); this.fxSlots = window.MFXUI.slotsUpd; } st.append(pkb, body, num, nm);
     st.title = T('masterH'); num.title = T('mixReset'); row.append(st);
@@ -199,7 +237,7 @@ class Mixer {
     const MX = CS.MASTER_MAX, toYm = v => (v <= 100 ? v / 100 * (2 / 3) : 2 / 3 + (v - 100) / (MX - 100) / 3), fromYm = y => (y <= 2 / 3 ? y / (2 / 3) * 100 : 100 + (y - 2 / 3) * 3 * (MX - 100));
     fd.dataset.lk = 'bus'; fd.dataset.bus = CS.BUS_M;
     const val = () => this.busV(CS.BUS_M);
-    const show = v => { st.classList.toggle('auto', !!CS.busPts(A.song(), CS.BUS_M)); this.kpos(knob, fd, toYm(v)); num.textContent = CS.masterDb(v); st.classList.toggle('off', v <= 0); };
+    const show = v => { st.classList.toggle('auto', !!CS.busPts(A.song(), CS.BUS_M)); num.textContent = CS.masterDb(v); st.classList.toggle('off', v <= 0); this.kpos(knob, fd, toYm(v)); };
     show(val());
     const set = (v, live) => { if (this.busTrim(CS.BUS_M, v)) { show(val()); A.sendSong(); if (!live) A.save(); return; } if (v === 100) delete A.P.master; else A.P.master = v; A.audio.post({ type: 'master', v }); show(v); if (!live) A.save(); };
     const at = e => { const r = fd.getBoundingClientRect(); let v = Math.round(fromYm(Math.max(0, Math.min(1, (r.bottom - e.clientY) / r.height)))); if (Math.abs(v - 100) <= 2) v = 100; return v; };
@@ -339,15 +377,29 @@ class Mixer {
     return box;
   }
   refresh() { for (const id in this.strips) this.strips[id].show(this.val(id)); for (const k in this.buses || {}) this.buses[k].show(this.buses[k].val()); }
-  /* [12-19 こあ「B8 の負荷、削れるところがあるか」] a fader's knob at y (0 … 1 up its track): written only when it lands on
-     another device pixel. A knob that moves makes the page work out its layers again (~15 ms with the mixer's strips),
-     and a volume line moves the knob in steps far finer than a pixel at every report */
-  kpos(knob, fd, y) {
-    if (!this.fro && window.ResizeObserver) this.fro = new ResizeObserver(es => { for (const e of es) e.target._fh = e.contentRect.height; });
-    if (this.fro && !fd._fo) { fd._fo = true; this.fro.observe(fd); }
-    const H = fd._fh, d = devicePixelRatio || 1;
-    if (H > 0) { const px = Math.round(y * H * d); if (knob._px === px && knob._fh === H) return; knob._px = px; knob._fh = H; }
-    const b = (y * 100).toFixed(2) + '%'; if (knob.style.bottom !== b) knob.style.bottom = b;
+  /* [12-19 こあ「B8 の負荷、削れるところがあるか」] a fader's knob at y (0 … 1 up its track). A knob that is an element and
+     moves (bottom, top or a transform), or grows, makes the page work out its layers again in that frame (~15 ms with the
+     mixer's strips, a dozen times a second under a volume line), and a canvas would be a layer of its own for every
+     fader. So the knob is a picture (knobSprite: drawn once per look, the strip's, the bus's, the master's, a line's, an
+     on/off channel's, dimmed when off) on a box that never moves (the track and the knob's margin above and below), and
+     only the picture's place in it changes (background-position, as the meters' fill), on a device pixel. */
+  kpos(el, fd, y) {
+    if (!this.fro && window.ResizeObserver) this.fro = new ResizeObserver(es => { for (const e of es) { const f = e.target; f._fw = e.contentRect.width; f._fh = e.contentRect.height; f._tk = null; if (f._kc) this.kdraw(f._kc, f); } });
+    if (!this.dprW) { const arm = () => { const q = matchMedia(`(resolution: ${devicePixelRatio || 1}dppx)`); q.addEventListener('change', () => { arm(); this.refresh(); }, { once: true }); }; this.dprW = true; arm(); }   // (another screen: the pictures at its pixels)
+    fd._ky = Math.max(0, Math.min(1, y)); fd._kc = el; if (this.fro && !fd._fo) { fd._fo = true; this.fro.observe(fd); }
+    if (fd._fh > 0) this.kdraw(el, fd);
+  }
+  kdraw(el, fd) {
+    const W = fd._fw, H = fd._fh, d = devicePixelRatio || 1, st = fd.closest('.mxc'); if (!(W > 0 && H > 0) || !st) return;
+    const look = st.classList.contains('auto') ? 'auto' : st.classList.contains('oo') ? 'oo' : st.classList.contains('mxmst') ? 'master' : st.classList.contains('mxbus') ? 'bus' : 'strip';
+    const off = st.classList.contains('off'), c = fd._c || (fd._c = getComputedStyle(fd).getPropertyValue('--c').trim() || '#5ee0c0');   // (the chip's colour: a strip is built again when it changes)
+    const key = [look, off, c, W, d].join('|');
+    if (el._key !== key) { el._key = key; el.style.backgroundImage = 'url(' + knobSprite(look, off, c, W, d) + ')'; el.style.backgroundSize = W + 'px ' + (22 + 2 * KNOB_PAD) + 'px'; el._at = null; }
+    // the picture's top in device px, on the pixel the element knob was put on: the page places the knob and this box
+    // each from where it lies on the page (the track's top T), so a track at a fraction of a pixel moves the two apart
+    if (fd._tk !== key) { fd._tk = key; fd._ft = fd.getBoundingClientRect().top + scrollY; }
+    const T = fd._ft || 0, at = Math.floor((T + H - fd._ky * H - 11) * d + 1e-3) - Math.floor((T - KNOB_PAD) * d + 1e-3) - Math.round(KNOB_PAD * d);   // (the page put the knob on the pixel below its edge, not the nearest)
+    if (el._at === at) return; el._at = at; el.style.backgroundPosition = '0 ' + at / d + 'px';
   }
   // the faders of channels with a volume line follow it (to the play position, playing or not); a channel whose line
   // was just taken away goes back to its own level. Only a changed value touches the page.
