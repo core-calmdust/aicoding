@@ -40,7 +40,7 @@ class Insp {
     let ft = 0; hd.onclick = e => { if (e.target.closest('input')) return; clearTimeout(ft); if (e.detail > 1) return; ft = setTimeout(() => { box.classList.toggle('fold'); this.fold[k] = box.classList.contains('fold') ? 1 : 0; try { localStorage.setItem(FOLD_KEY, JSON.stringify(this.fold)); } catch (e2) {} }, e.target.closest('.isub') ? 240 : 0); };
     const body = h('div', 'ibd'); box.append(hd, body); this.el.append(box);
     (this.secs || (this.secs = [])).push([b, hd, title]);
-    return { box, b, sub, body, set: (s, acc) => { sub.textContent = s || ''; if (acc) box.style.setProperty('--acc', acc); } };
+    return { box, b, sub, body, set: (s, acc, idle) => { sub.textContent = s || ''; if (acc) box.style.setProperty('--acc', acc); box.classList.toggle('idle', !!idle); } };
   }
   // a row: the label on the left, the control on the right
   row(B, lab, ...el) { const r = h('div', 'ir'), l = h('span', 'il', lab); l.title = lab; r.append(l, ...el); B.append(r); return r; }
@@ -142,7 +142,7 @@ class Insp {
     // [12-17 こあ「リージョン名：左側もトラックネームと同じ扱いで」] one region: its name (a double-click renames it, as the
     // track's), then its bars
     const rn = one ? CS.arr.regName(song, one.ch, one.Rg.R) : '';
-    this.rg.set(!list.length ? T('inspNone') : one ? rn : T('inspRegN', { n: list.length }), list.length && cols ? cols(list[0].ch) : 'var(--ac)');
+    this.rg.set(!list.length ? T('inspNone') : one ? rn : T('inspRegN', { n: list.length }), list.length && cols ? cols(list[0].ch) : 'var(--ac)', !list.length);
     const sp = this.rg.sub; sp.title = one ? T('inspRename') : ''; sp.ondblclick = null; sp.classList.toggle('nm', !!one);
     if (one) {
       sp.append(h('small', 'irb', (one.Rg.a + 1) + (one.Rg.e - one.Rg.a > 1 ? '–' + one.Rg.e : '')));
@@ -254,7 +254,7 @@ class Insp {
     const A = this.app, B = this.nt.body, S = A.S, sel = [...S.sel], c = A.chan(); B.innerHTML = '';
     // [12-17 こあ「ノートのカラーはその音源のカラーに」] the card in the colour of the notes' instrument (as in the roll)
     const I0 = sel.length ? A.P.insts[sel[0].i] : null;
-    this.nt.set(!sel.length ? T('inspNone') : sel.length === 1 ? A.rowName(sel[0].p) : T('inspNotes', { n: sel.length }), I0 && I0.color ? I0.color : c ? A.chipColor(c.chip) : null);
+    this.nt.set(!sel.length ? T('inspNone') : sel.length === 1 ? A.rowName(sel[0].p) : T('inspNotes', { n: sel.length }), I0 && I0.color ? I0.color : c ? A.chipColor(c.chip) : null, !sel.length);
     if (!sel.length) return;   // [12-17 こあ「この説明書きは不要」]
     const k = c.kind, lim = k === 'noise' ? 15 : CS.isDrumK(k) ? CS.drumN(k) - 1 : k === 'dpcm' ? CS.smpOf(A.P, c).length - 1 : 127;
     // pitch: moved together (drag, wheel, − +)
