@@ -238,21 +238,24 @@ the card's length + 19 frames (+60 after a miss), as the browser's 130 + E.
 - After a card: the ghost palettes, the pool and the font are put back (a copy taken at the stage's start, $7FC000).
 - The conductor's CLICK! (browser x 255-301, past the ROM's x 32-287) is moved left to end at 255 and down 10, under
   the conductor and over the ticket's corner (tools/cards.js clickIn).
-- The NEW ghost plate (stages 5, 7, 10, 11, 13, 14, 15; tools/cards.js prepPlate, card.s). Beside the marquee, the
-  ticket and the rest it would take ~165 sprites, so 40 frames before it rises the marquee, its chains, the peeking
-  ghost and the conductor are wiped from the bottom (a row of cells a frame: their pieces the same) and the plate takes
-  OBJ palette 5 from them (its 15 colours: the box's and letters' own keys, the portrait median-cut into the rest; set
-  on the frame before it shows). 5 groups at most: the chains are the plate's group until it rises (re-cut on its grid,
-  a few pieces). That group moves by a dy word a frame after the mot records (card.s card_pdy, group dx flag 2): the
-  board's dy for the chains, then the plate's rise, the board's swing and exit and its own exit (+140 × out); its
-  frames are put back at its resting place, and while it rises and fades in it shows its first still frame (no
-  uploads). ROM: the new face in its window is a still (its frame furthest from the window's usual look; the NEW! tag
-  keeps its blink) — animated it was ~290 KB of pieces, the ROM's last ~70 KB could not hold it; still ~48 KB. The
-  plate is drawn for the SFC (tools/cardcap.js: 252 × 50 from x 2, the window 46 wide at the left, the NEW! tag 3 px
-  over its top) and captured without words; its group is the screen's width, its rows from the tag's top under the
-  ticket's last sprite row (the line's 34 tiles: ticket 28 + NEW! tag 6), its bottom above the HUD. The words are
-  written by the ROM as the pieces they cross are sent (§23), so one plate serves English and Japanese. The ghosts'
-  palettes come back the frame after the card ends.
+- The NEW ghost plate (stages 5, 7, 10, 11, 13, 14, 15; tools/cards.js prepPlate, plateBox, plateRecord; src/plate.s).
+  All as sprites beside the marquee and the ticket it would take ~165 of the 128 (until 12-19 the marquee, its chains,
+  the peeking ghost and the conductor rolled up 40 frames before it rose: こあ「上のゲームカードが消える」), so its box is
+  BG2: map rows 0 … nr−1 (≤ 7; the mid's rows 0-11 are empty on every plate stage, its sky; pack.js checks the mid uses
+  ≤ 4 BG palettes), palette 7 (its 15 colours: the words' and the box's keys in one order on every plate, PL_FIX, the
+  portrait median-cut into the rest), priority. HDMA channel 6 shows them in a band of lines (BG2's scroll there:
+  V = −band top − 1), and TM turns BG2 off on the lines where its own scroll would show those rows (PlHdma). The rows
+  go into the map the frame before the plate shows (the movie's swap) and are cleared at the card's end (PlBgEnd);
+  CardFit keeps the game's sprites off the band. Only the NEW! tag is sprites: the card's last group (its rows above
+  the box and the pixels that blink), its motion card_pdy (the rise, the board's swing and exit, its own exit), OBJ
+  palette 5 from its frame (P5b: the conductor's places). The peeking ghost goes in the chains' group (5 groups).
+  ROM: the box's tiles (8×8, deduplicated with flips) in one pool shared by the 7 plates (208 tiles), each plate a
+  record of its tiles' numbers, its map and its words' lines; the words are drawn by the ROM at the card's start
+  (forced blank, ~4 frames): PlText lays the language's lines as dots (English in the arcade font, Japanese 16 high),
+  PlShadow their shadow (+1, +1), and PlComp draws them into a copy of each cell's tile that has some (a slot of its
+  own: ≤ 108). The plates (11.6 KB) are in CODE3's free room (build/plate.bin, PL_DATA), not the data banks (124 of
+  124: ~4 KB free). The portrait in its window is a still (its frame furthest from the window's usual look).
+  The ghosts' palettes come back the frame after the card ends.
 - A lesson: its goal (tut.js TUT_TAB, game.js tutCheck: 0 reach the station, 1 catch n (of a kind or any), 2 a chain,
   3 the battery picked up, 4 the up rail), the ghosts it brings, no dying (Die returns once the lesson is OK), no tally, no jingles;
   OK! → the next lesson's card. State in $7FE7A0 (TUTB).
@@ -307,13 +310,8 @@ the card's length + 19 frames (+60 after a miss), as the browser's 130 + E.
   - story panels: JpLine into the English letters' BG3 tiles (from header +40, the lines' pointer +53), typed a letter
     a step as the English (StJa);
   - the stage card's caption: its own line on BG2 rows 30-31 (CapJa, CARD_JA);
-  - the NEW plate: PlateText lays the language's three lines (English in the arcade font, Japanese 16 high) as dots
-    in JL (32 columns × 64 rows) once at the card's start; the plate's cells the words cross are sent as compose
-    entries (block word $8000 + j: CARD_PL's base piece, cell column, row) and PlateComp writes the words and their
-    shadow (+1, +1, '0': PlateShadow, once) into a copy of the piece. A piece costs ~11 % of a frame, so the
-    movie sends them ahead, 2 a frame on frames with little else (PL_COMP, PL_LIGHT: few changed cells and uploads),
-    from the marquee's early exit on (PLATE_WIPE 40); and no frame fetches ahead past 24 uploads and changed cells
-    together (PF_BUSY): no card frame drops (all 17 stages, both languages);
+  - the NEW plate: its words drawn into the box's BG2 tiles at the card's start (plate.s PlText, PlShadow, PlComp;
+    §9), so one box serves both languages;
   - a lesson's caption: the box without words (TUT_CAPJ: its tiles, its map with the lines' cells), the lines drawn by
     JpLine (2bpp, 3 on 1) into the slots after the box's (TutJa);
   - the cast: the names drawn as their rows show (CastName: English with CvText, Japanese 16 high with CvJa, at the

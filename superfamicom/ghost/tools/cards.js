@@ -106,12 +106,13 @@ function clickIn(g) {
 }
 
 // The NEW ghost plate (stages with a new kind: def.nw). As sprites beside the marquee, the ticket and the rest it
-// would take ~165 of the 128 sprites, so on the SFC the marquee, its chains, the peeking ghost and the conductor
-// roll up out of sight (taken away from the bottom a row of cells a frame: their pieces stay the same) before the plate rises,
-// and the plate takes OBJ palette 5 from them (a palette of its own, set on its first frame: P5b). The plate's
-// rise is its own motion (pdy, card.s: group dx flag 2): the frames are put back at its resting place (its box's
-// top) and cropped round it, its overshoot left out. Its colours: the box's and the letters' own keys first, the
-// portrait's live picture (hundreds of colours) on the few left (nearest); half-transparent pixels (its fade) are
+// would take ~165 of the 128 sprites (the marquee, its chains, the peeking ghost and the conductor used to roll up
+// before it rose: こあ 2026-12-19「上のゲームカードが消える」), so its box is BG2 (src/plate.s: plateBox, plateRecord)
+// and only the NEW! tag is sprites, the card's last group, taking OBJ palette 5 on its first frame (P5b) where the
+// conductor's colours were. The rise is the tag's own motion (pdy, card.s: group dx flag 2), the box's band follows
+// it: the frames are put back at its resting place (its box's top) and cropped round it, its overshoot left out.
+// Its colours (BG palette 7): the words' and the box's own keys first, in one order on every plate (PL_FIX), the
+// portrait's live picture (hundreds of colours) median-cut into the few left; half-transparent pixels (its fade) are
 // in from half on.
 const PLATE_HOLD = +process.env.PLATE_HOLD || 0;
 const PL_WW = 46, PL_WH = 40;   // its window (tools/cardcap.js)

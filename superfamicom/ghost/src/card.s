@@ -704,8 +704,8 @@ CardStep:
   iny
   lda [cm],y
   sta card_dx
-  ; the plate's group's motion (a word a frame after the T records: the chains first, then the plate) and, at its
-  ; frame, palette 5 for the plate (the chains', the peeking ghost's and the conductor's are gone by then: cards.js)
+  ; the NEW! tag's group's motion (a word a frame after the T records; its box on BG2 follows it: plate.s) and, at its
+  ; frame, palette 5 for the tag (the conductor's colours' places; the chains' and the peeking ghost's kept: cards.js)
   lda card_T
   asl
   adc card_T
@@ -1568,7 +1568,7 @@ CapHdma:
 
 ; ---- CardFit: the board and the ticket whole. The PPU fetches at most 34 sprite tiles a line and, past that, leaves
 ; out the tiles of the sprites first in OAM: the card's (the ticket's lower half went missing where the cart and the
-; ghosts ran behind it, こあ 2026-12-18). A wide group (the board, the ticket, the NEW plate: tools/cards.js) takes 24
+; ghosts ran behind it, こあ 2026-12-18). A wide group (the board, the ticket: tools/cards.js; the NEW! plate's band on BG2 too) takes 24
 ; and more of them a line, so the sprites after the card's on its rows are hidden while it shows (behind it anyway, or
 ; beside it for a moment). CardDraw gives the rows (card_b0 / card_b1: the top and bottom rows' y, card_nb × 2).
 ; (Counting each line's tiles took the card's frames past their time.) ----
