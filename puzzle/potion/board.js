@@ -150,11 +150,12 @@ function layoutOf(P, W, H, top, pad, cap, hd) {
   for (let rows = 1; rows <= 3; rows++) {
     const per = Math.ceil(n / rows); if (rows > 1 && per < 3) break;
     const G1 = geo(1, mc), rowH = G1.H + hd + .32;
-    const u = Math.min((W - pad * 2) / (per * 1.6), (H - top - pad * 2) / (rows * rowH), hd < 1 ? (H - top0 - pad * 1.5) / (rows * rowH - hd) : 1e9, cap || 1e9);
+    const ft = hd < 1 ? .45 : 0;   /* (the small boards: room under the last plank for its brackets) */
+    const u = Math.min((W - pad * 2) / (per * 1.6), (H - top - pad * 2) / (rows * rowH + ft), hd < 1 ? (H - top0 - pad * 1.5) / (rows * rowH - hd + ft) : 1e9, cap || 1e9);
     if (!best || u > best.u * 1.04) best = { rows, per, u };
   }
   const { rows, per, u } = best;
-  const G = geo(u, mc), rowH = G.H + u * hd + u * .32, totH = rows * rowH, y0 = Math.max(top0 - u * hd + pad * .5, top + Math.max(pad, (H - top - totH) / 2));
+  const G = geo(u, mc), rowH = G.H + u * hd + u * .32, totH = rows * rowH + (hd < 1 ? u * .45 : 0), y0 = Math.max(top0 - u * hd + pad * .5, top + Math.max(pad, (H - top - totH) / 2));
   const pos = [], planks = [];
   for (let r = 0; r < rows; r++) {
     const a = r * per, b = Math.min(n, a + per), m = b - a, slot = Math.min(u * 1.9, (W - pad * 2) / Math.max(1, m)), rowW = m * slot, x0 = (W - rowW) / 2;
