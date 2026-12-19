@@ -62,7 +62,7 @@ typedef struct {
   /* tutorial */
   u8 tut, tut_i, tut_ok, tut_hop, tut_kick; u16 tut_okT;
   /* bonus stage */
-  u8 bon; s16 b_t; u8 b_n, b_res, b_lv; s32 b_aT; s16 b_sink; u8 b_on; u8 b_got[40];
+  u8 bon; s16 b_t; u8 b_n, b_res, b_lv; s32 b_aT; s16 b_sink; u8 b_on; u8 b_got[40]; u16 b_ph, b_inc; s8 b_off[N_SWAY_ROWS];
   s32 pad_d[3], pad_v[3];
   /* entry */
   char name[4]; u8 ni;
@@ -91,6 +91,7 @@ void after_game(void);
 void new_game(u8 gm);
 void start_tutorial(void);
 void start_bonus(void);
+s16 bonus_dx(u8 i);
 void load_stage(u8 fresh);
 /* save.c */
 typedef struct { char n[4]; u32 s; } ScoreRow;

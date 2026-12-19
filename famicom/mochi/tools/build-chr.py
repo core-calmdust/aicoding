@@ -1,5 +1,5 @@
 # PETTANTAN! (Famicom): assemble the 256 KB CHR ROM and src/gen/chr.inc (bank numbers + metasprite tables).
-import os, sys
+import math, os, sys
 sys.path.insert(0, os.path.dirname(__file__))
 import spritegfx
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -100,6 +100,35 @@ BG += ['.segment "BONUS"',
        'BON_ND = %d' % len(dg),
        'bon_dx: .byte ' + ', '.join(str(x) for x, y in dg),
        'bon_dy: .byte ' + ', '.join(str(y) for x, y in dg)]
+# from round 2 the rows sway (bonus.s bn_sway): offset = (amp * sin + 64) >> 7, sin = round(127 sin(2 pi i / 256)) as the
+# arcade's BONUS.SIN, from its first quarter (checked against the whole); per dango its row
+SW = BL['sway']
+SIN = [round(math.sin(i * math.pi / 128) * 127) for i in range(256)]
+for i in range(256):
+    q = i & 127; v = SIN[128 - q] if q > 64 else SIN[q]
+    assert (v if i < 128 else -v) == SIN[i], 'sway sine %d' % i
+BG += ['bon_dr: .byte ' + ', '.join(str(r) for r, row in enumerate(BL['rows']) for x in row[1:]),
+       'bon_sin: .byte ' + ', '.join(str(v) for v in SIN[:65]),
+       'bon_amp: .byte ' + ', '.join(str(a) for a in SW['amp']) + '   ; |amp| per row',
+       'bon_adir: .byte ' + ', '.join('$80' if d < 0 else '0' for d in SW['dir']) + '   ; its sign',
+       'bon_incl: .byte ' + ', '.join(str(v & 255) for v in SW['inc']),
+       'bon_inch: .byte ' + ', '.join(str(v >> 8) for v in SW['inc']),
+       'BON_NINC = %d' % len(SW['inc']), 'BON_NROW = %d' % len(SW['amp'])]
+# the splits (bonus.s bn_list): each row's band of lines [feet - 16, feet) scrolled by its offset, x 0 under it unless
+# the next band starts there, then the cushions' split (line 188, BN_SPLIT's). The end box (rows 11-16) and the pause
+# panel (rows 12-15) are drawn into the nametable: the one band they cross stays home while they are up
+LS = []
+for rw, row in sorted(enumerate(BL['rows']), key=lambda e: e[1][0]):
+    y = row[0]
+    if LS and LS[-1][0] == y - 16: LS[-1] = (y - 16, rw)
+    else: LS.append((y - 16, rw))
+    LS.append((y, 255))
+LS.append((188, 255))
+assert len(LS) <= 9 and all(a[0] < b[0] for a, b in zip(LS, LS[1:])), LS
+boxr = [r for r, row in enumerate(BL['rows']) if row[0] - 16 < 17 * 8 and row[0] > 11 * 8]
+assert len(boxr) == 1, boxr
+BG += ['bon_ls: .byte ' + ', '.join(str(l) for l, r in LS), 'bon_lr: .byte ' + ', '.join(str(r) for l, r in LS),
+       'BON_NLS = %d' % len(LS), 'BON_BOXROW = %d' % boxr[0]]
 open(os.path.join(GEN, 'bg.inc'), 'w').write('\n'.join(BG) + '\n')
 inc.append('.segment "FIXED"')          # (read by sbg_pal with the level's own bank in: a lesson's is 5 or 9)
 inc.append('spr_pal: .byte ' + ', '.join('$0F, $%02X, $%02X, $%02X' % tuple(q) for q in spritegfx.SPAL) + '   ; colour 0 is taken from the sky')

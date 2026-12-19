@@ -47,6 +47,10 @@ bn_dvyl:  .res BN_NDROP
 bn_dvyh:  .res BN_NDROP
 bn_shown: .res 4          ; HUD: bounce step, dango count, seconds, seconds blink
 bn_scr:   .res 64         ; the end box's script (built here)
+bn_inc:   .res 2          ; from round 2 the rows of dango sway (bn_sway): the phase's step a frame (0: still)
+bn_swp:   .res 2          ; the phase (its high byte: 256 steps a swing)
+bn_off:   .res 5          ; each row's offset now (px, signed; BON_NROW rows)
+.assert BON_NROW = 5, error, "bn_off: one byte a row"
 fa_a:     .res 1
 bn_i:     .res 1
 
@@ -143,6 +147,44 @@ bonus_enter:
   jsr stage_bg
   lda #CHR_RB
   sta chr_bank+6
+  ; from round 2 the rows sway (round 5 on: the fastest): still, at their places, until the intro is over
+  ldx g_round
+  cpx #BON_NINC
+  bcc :+
+  ldx #BON_NINC - 1
+: lda bon_incl,x
+  sta bn_inc
+  lda bon_inch,x
+  sta bn_inc+1
+  lda #0
+  sta bn_swp
+  sta bn_swp+1
+  ldx #BON_NROW - 1
+: sta bn_off,x
+  dex
+  bpl :-
+  lda bn_inc
+  ora bn_inc+1
+  beq :++
+  ; a row scrolled sideways shows the second nametable ($2400) past its edge: night (tile 0, palette 0). Vertical
+  ; mirroring now (the NMI sets it only with rendering on: the play screen's horizontal one made $2400 the first)
+  lda #$A0
+  sta VRC_CTRL
+  lda ppu_ctrl
+  and #%11111011
+  sta PPUCTRL
+  lda #$24
+  sta PPUADDR
+  lda #0
+  sta PPUADDR
+  tax
+  ldy #4
+: sta PPUDATA
+  inx
+  bne :-
+  dey
+  bne :-
+:
   ; state
   ldx #2
 : lda #0
@@ -209,11 +251,16 @@ bonus_enter:
   sty bn_thi
   lda #59
   sta bn_fr
-  ; the split
+  ; the split (from round 2: the list of splits, one per swaying row, bn_list)
   lda #BN_SPLIT
   sta irq_latch
   lda #1
   sta irq_on
+  lda bn_inc
+  ora bn_inc+1
+  beq :+
+  jsr bn_list_init
+:
   lda #M_BONUS
   sta g_mode
   jsr mus_stop
@@ -226,7 +273,11 @@ bonus_enter:
 
 ; ---------------- a frame ----------------
 bonus_step:
-  GF_INC
+  lda irq_on              ; (first: this frame's splits are still to come)
+  cmp #IRQ_LIST
+  bne :+
+  jsr bn_list
+: GF_INC
   inc bn_tt
   bne :+
   inc bn_tt+1
@@ -243,6 +294,7 @@ bonus_step:
   jsr mus_resume
 : rts
 @run:
+  jsr bn_sway
   ; the cushions spring back on their own unless she is pressing one down
   ldx #2
 @pads:
@@ -573,6 +625,181 @@ box_reset:
   sta box_on
   sta box_ph
   sta box_next
+  rts
+
+; ---------------- the swaying rows (from round 2) ----------------
+; bn_dxnow: X = dango → A = its x now (Y changed)
+bn_dxnow:
+  ldy bon_dr,x
+  lda bon_dx,x
+  clc
+  adc bn_off,y
+  rts
+; bn_sway: play: the phase on and each row's offset = (amp * sin + 64) >> 7 (the arcade's BONUS.swayAt); the end:
+; back home 2 px a frame before its box comes (the end box and the pause panel are drawn into the rows' nametable)
+bn_sway:
+  lda bn_inc
+  ora bn_inc+1
+  beq @x
+  lda bn_ph
+  cmp #1
+  beq @play
+  bcc @x
+  ldx #BON_NROW - 1
+@home:
+  lda bn_off,x
+  beq @hn
+  bmi @hu
+  sec
+  sbc #2
+  bpl @hs
+  lda #0
+  beq @hs
+@hu:
+  clc
+  adc #2
+  bmi @hs
+  lda #0
+@hs:
+  sta bn_off,x
+@hn:
+  dex
+  bpl @home
+@x:
+  rts
+@play:
+  lda bn_swp
+  clc
+  adc bn_inc
+  sta bn_swp
+  lda bn_swp+1
+  adc bn_inc+1
+  sta bn_swp+1
+  pha
+  and #$7f                ; |sin| from the first quarter
+  cmp #65
+  bcc :+
+  sta t0
+  lda #128
+  sec
+  sbc t0
+: tay
+  lda bon_sin,y
+  sta t1
+  pla
+  and #$80
+  sta t2                  ; its sign
+  ldx #BON_NROW - 1
+@row:
+  ldy t1
+  lda bon_amp,x
+  jsr mul8                ; (keeps X)
+  lda bon_adir,x
+  eor t2
+  bmi @neg
+  lda #64                 ; (P + 64) >> 7
+  clc
+  adc m_p
+  sta t3
+  lda #0
+  adc m_p+1
+  asl t3
+  rol
+  jmp @put
+@neg:
+  lda #63                 ; -((|P| + 63) >> 7): the same floor as the arcade's
+  clc
+  adc m_p
+  sta t3
+  lda #0
+  adc m_p+1
+  asl t3
+  rol
+  eor #$ff
+  clc
+  adc #1
+@put:
+  sta bn_off,x
+  dex
+  bpl @row
+  rts
+
+; bn_list_init: (rendering off) the splits' lines and latches: per swaying row its first line and the line under it
+; (bon_ls / bon_lr, tools/build-chr.py), then the cushions' split (BN_SPLIT's line), whose banks the IRQ puts in
+bn_list_init:
+  lda #(256 - SPLIT_LEAD) & 255
+  sta t0                  ; the previous IRQ's line (the NMI's arming)
+  ldx #0
+: lda bon_ls,x
+  sec
+  sbc #1                  ; the IRQ's line: the one above
+  sta t2
+  lda t0
+  sec
+  sbc t2
+  sta bd_lat,x
+  lda t2
+  sta t0
+  inx
+  cpx #BON_NLS
+  bne :-
+  lda #0
+  sta bd_lat,x
+  sta bd_lat+1,x
+  lda #IRQ_LIST
+  sta irq_on
+  ; (falls into bn_list)
+; bn_list: each split's place as the rows' offsets stand: x = -offset (to its right: the second nametable)
+bn_list:
+  ldx #BON_NLS - 1
+@s:
+  lda #0
+  sta t1                  ; nametable 0
+  ldy bon_lr,x
+  bmi @z                  ; (a still part: x 0)
+  lda bn_off,y
+  cpy #BON_BOXROW         ; the row the boxes cover stays home while one is up
+  bne :+
+  ldy box_on
+  beq :+
+  lda #0
+: eor #$ff
+  clc
+  adc #1                  ; x = -offset
+  beq @z
+  bmi :+
+  ldy #0                  ; (offset < 0: x > 0 in the first nametable)
+  beq :++
+: ldy #4                  ; (offset > 0: the second nametable, x 256 - offset)
+: sty t1
+@z:
+  sta bd_x,x
+  lsr
+  lsr
+  lsr
+  sta t3                  ; coarse x
+  lda bon_ls,x            ; (the screen shows the nametable from its row 1: scroll y 8)
+  clc
+  adc scroll_y
+  sta bd_y,x
+  and #$38
+  asl
+  asl
+  ora t3
+  sta bd_lo,x
+  lda bd_y,x
+  asl
+  rol
+  rol
+  and #3
+  ora t1
+  sta bd_hi,x
+  lda chr_bank+2
+  sta bd_r2,x
+  lda chr_bank+3
+  sta bd_r3,x
+  dex
+  bpl @s
   rts
 
 ; ---------------- one cushion's wobble (X): v += -0.28 d - 0.16 v; d += v ----------------
@@ -981,10 +1208,12 @@ bn_take:
 @d:
   lda bn_got,x
   bne @n
-  ; |P.x - d.x| <= 9
+  ; |P.x - d.x| <= 9 (d.x as it sways)
+  jsr bn_dxnow
+  sta t5
   lda p_x+1
   sec
-  sbc bon_dx,x
+  sbc t5
   bcs :+
   eor #$ff
   adc #1
@@ -1031,7 +1260,7 @@ bn_eat:                   ; X = dango
   ldx bn_i
   lda #POP_100
   sta sc_pop
-  lda bon_dx,x
+  jsr bn_dxnow
   sta sc_x
   lda bon_dy,x
   sec
@@ -1055,7 +1284,7 @@ bn_eat:                   ; X = dango
   sec
   sbc #7
   tay
-  lda bon_dx,x
+  jsr bn_dxnow
   sta t0
   G0 spark_at
   lda t0
