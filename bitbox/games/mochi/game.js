@@ -1047,8 +1047,8 @@ const G = {
   /* ---- the bonus stage between rounds: MOCHI BOUNCE (see stages.js) ---- */
   startBonus() {
     const S = this.S; this.L = Ph.makeLevel(BONUS);
-    const dango = []; for (const [y, ...xs] of BONUS.rows) for (const x of xs) dango.push({ x, y, got: false });
-    S.bon = { t: S.gm === 'easy' ? BONUS.time * 1.5 : BONUS.time, n: 0, res: null, lv: 0, aT: -99, sink: 0, best: 0, dango, pads: BONUS.pads.map(([x0, x1, c, k]) => ({ x0, x1, c, k, d: 0, v: 0 })) };
+    const dango = []; BONUS.rows.forEach(([y, ...xs], r) => { for (const x of xs) dango.push({ x, y, bx: x, r, got: false }); });
+    S.bon = { t: S.gm === 'easy' ? BONUS.time * 1.5 : BONUS.time, ph: 0, inc: BONUS.swayInc(S.round), n: 0, res: null, lv: 0, aT: -99, sink: 0, best: 0, dango, pads: BONUS.pads.map(([x0, x1, c, k]) => ({ x0, x1, c, k, d: 0, v: 0 })) };
     S.P = { x: 160, y: BONUS.top, vx: 0, vy: 0, face: 1, st: 'sink', fanT: 0, inv: 0 };
     S.fx = []; S.pops = []; S.chain = 0; S.chainT = 0; S.pow = 0; S.winds = []; S.goo = null; S.en = []; S.dar = []; S.moon = null; S.onibi = null; S.item = null;
     S.mode = 'bintro'; S.t = 0;
@@ -1066,6 +1066,8 @@ const G = {
   stepBonus() {
     const S = this.S, P = S.P, B = S.bon;
     S.frame++;
+    // from round 2 the rows of dango sway (stages.js BONUS.sway), faster each round
+    if (B.inc) { B.ph = (B.ph + B.inc) & 0xffff; for (const d of B.dango) d.x = d.bx + BONUS.swayAt(d.r, B.ph); }
     // the cushions spring back on their own (a damped wobble) unless Pyon is pressing one down
     for (const p of B.pads) if (!(P.st === 'sink' && p === B.on)) { p.v += -0.28 * p.d - 0.16 * p.v; p.d += p.v; }
     if (S.mode === 'bintro') { if (S.t === 150) Chip.play(window.MochiMusic && window.MochiMusic.songs[BONUS.music] ? BONUS.music : 'st2'); if (S.t > 170) { S.mode = 'bplay'; S.t = 0; B.on = this.padAt(P.x); B.sink = 0; } this.stepFx(); return; }

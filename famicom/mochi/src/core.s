@@ -336,7 +336,9 @@ irq:
   pla
   rti
 @list:                    ; a split of the list (IRQ_LIST): R2-R3, then v to the split's place (x, y, nametable); the
-  txa                     ; last write in the hblank above its first line, as the bands'
+  txa                     ; last write in the hblank above its first line, as the bands'. The x goes in just before
+  pha                     ; it, in the hblank too: fine x changes at once, and written mid-line it moved the rest of
+  tya                     ; the line above (the bonus stage's rows sway sideways, bonus.s bn_list)
   pha
   ldx bd_i
   lda bd_r2,x
@@ -347,27 +349,40 @@ irq:
   sta PPUADDR
   lda bd_y,x
   sta PPUSCROLL
-  lda bd_x,x
-  sta PPUSCROLL
+  ldy bd_x,x
   lda bd_lat+2,x
   sta VRC_IRQL
   inc bd_i
   lda bd_lo,x
-  ldx #SPLIT_WAIT + 1
+  ldx #SPLIT_WAIT         ; (5 cycles fewer: the last write lands where it did)
 : dex
   bne :-
+  sty PPUSCROLL
   sta PPUADDR
   sta VRC_IRQA            ; acknowledge (stays enabled)
   ldx bd_i                ; the last split (x 0, as the frame's top): t back to the top of the screen for a lag frame
   lda bd_lat,x
+  bne :++
+  lda g_mode              ; the bonus stage's last split is its cushions': R0-R3 as the one split's (bonus.s)
+  cmp #M_BONUS
   bne :+
-  lda ppu_ctrl
+  lda irq_bank+0
+  sta VRC_R0
+  lda irq_bank+1
+  sta VRC_R1
+  lda irq_bank+2
+  sta VRC_R2
+  lda irq_bank+3
+  sta VRC_R3
+: lda ppu_ctrl
   sta PPUCTRL
   lda scroll_x
   sta PPUSCROLL
   lda scroll_y
   sta PPUSCROLL
 : pla
+  tay
+  pla
   tax
   pla
   rti
