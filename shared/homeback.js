@@ -41,7 +41,9 @@
     addEventListener('resize', later);
     try { const mo = new MutationObserver(later); [document.documentElement, document.body].forEach(n => mo.observe(n, { attributes: true, attributeFilter: ['class', 'data-skin', 'data-theme', 'style'] })); } catch (e) {}
     // (a header drawn again by the game — its language, its skin: a new home link) — only when one not looked at yet appears
-    try { new MutationObserver(() => { if (document.querySelector(SEL.split(', ').map(x => x + ':not([data-hbk])').join(', '))) later(); }).observe(document.body, { childList: true, subtree: true }); } catch (e) {}
+    // (looked for at most every 250 ms: a page that changes its text on every frame — a clock, a play position — made
+    // this search run on every frame)
+    try { const Q = SEL.split(', ').map(x => x + ':not([data-hbk])').join(', '); let q = 0; new MutationObserver(() => { if (q) return; q = setTimeout(() => { q = 0; if (document.querySelector(Q)) later(); }, 250); }).observe(document.body, { childList: true, subtree: true }); } catch (e) {}
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
 })();

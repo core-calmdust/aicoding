@@ -10,6 +10,8 @@ typedef struct { const s16 *ops; const char *name; u8 theme, music; u16 bonus, t
 #define BONUS_TOP 196
 #define BONUS_TIME 1440
 #define N_BONUS_DANGO 38
+#define N_SWAY_ROWS 5
+#define N_SWAY_INC 6
 #define TH_BAMBOO 0
 #define TH_SHRINE 1
 #define TH_WORKSHOP 2
@@ -40,4 +42,7 @@ extern const StageDef STAGE_DEFS[];
 extern const s16 BONUS_PADS[3][2];
 extern const s16 BONUS_BOUNCE[4];
 extern const s16 BONUS_DANGO[][2];
+extern const s8 BONUS_SWAY_AMP[];
+extern const u16 BONUS_SWAY_INC[];
+extern const u8 BONUS_DANGO_ROW[];
 #endif

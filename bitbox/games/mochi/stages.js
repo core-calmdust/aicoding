@@ -150,7 +150,17 @@ const BONUS = {
     [44, 48, 84, 120, 160, 200, 236, 272],
     [28, 140, 180],
   ],
+  // from the second round on the dango sway side to side (こあ2 2026-12-19「2周目以降のボーナスステージ：団子が動くように
+  // (周回増えると早くなる)」): row i is moved by dir[i] * amp[i] * sin(phase), the rows in turn the other way. phase is
+  // 16 bits (256 steps a swing, SIN below) and grows by inc[round] a frame (round 2: 256 = 4.3 s a swing, 3: 3.2 s, 4: 2.7 s,
+  // 5 on: 2.1 s). The same integer sums run on the Famicom, Mega Drive and NEOGEO. Every dango stays on the screen and
+  // reachable: the beam-search bot takes them all well inside 24 s at every speed and phase (claude/bitbox-spec.md).
+  sway: { amp: [20, 12, 22, 28, 44], dir: [1, -1, 1, -1, 1], inc: [0, 0, 256, 341, 410, 512] },
 };
+// sin(2 pi i / 256) * 127, rounded: the dango's swing (offset = (amp * SIN[phase >> 8] + 64) >> 7, an arithmetic shift)
+BONUS.SIN = Array.from({ length: 256 }, (_, i) => Math.round(Math.sin(i * Math.PI / 128) * 127));
+BONUS.swayInc = round => BONUS.sway.inc[Math.min(round, BONUS.sway.inc.length - 1)];
+BONUS.swayAt = (row, ph) => (BONUS.sway.dir[row] * BONUS.sway.amp[row] * BONUS.SIN[(ph >> 8) & 255] + 64) >> 7;
 // TUTORIAL (こあ 2026-12-11「文字だらけのあそびかたは誰も読まない。チュートリアルステージを」): ten tiny lessons on the real
 // game, each with one short line (bitbox/js/i18n.js key) and a goal: 'dango' (take them all), 'hop' (jump a small yokai),
 // 'kick' (kick a stunned one), 'moon' (the Moon Mochi). Dying only restarts the lesson.

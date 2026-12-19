@@ -23,6 +23,10 @@ main:
   sta far_ptr+1
   lda #0
   jsr far_call
+.ifdef ROUND_TEST           ; (with -D ROUND_TEST=r: the bonus stage of round r, its dango swaying from round 2)
+  lda #ROUND_TEST
+  sta g_round
+.endif
   lda #<bonus_enter
   sta far_ptr
   lda #>bonus_enter

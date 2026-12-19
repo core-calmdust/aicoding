@@ -6,7 +6,7 @@
 ; NT rows 30+ are in the second nametable ($2800): the play screen uses horizontal mirroring.
 SPLIT_LEAD = 20           ; scanlines from the NMI's arming to line 0 (tools: the split timing check)
 SPLIT_WAIT = 12           ; the IRQ handler's wait (x 5 cycles) before the last write (17 before the R0-R2 writes, 24 cycles)
-MAXSP      = 6
+MAXSP      = 9            ; (the bonus stage's swaying rows from round 2: 9 splits, bonus.s bn_list)
 
 .segment "WRAM"
 row_nt:   .res 30         ; per screen row its NT row (0-59)

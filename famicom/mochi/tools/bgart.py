@@ -884,10 +884,18 @@ def anim_sway(cv, recs, shift, amps):
     return steps
 
 def paint_night(cv, L, P):
-    # MOCHI BOUNCE: a clear night, a big full moon rising behind low hills (palette 3), stars
+    # MOCHI BOUNCE: a clear night, a big full moon rising behind low hills (palette 3), stars.
+    # From round 2 each row of dango sways on its own (bonus.s bn_bands: the band of NT rows it sits in is scrolled
+    # sideways by the scanline IRQ), so nothing else may sit in those rows: the stars keep out of them, and the moon
+    # rises below the lowest row (こあ2 2026-12-19「2周目以降のボーナスステージ：団子が動くように」).
+    bands = set()
+    for row in L['bonus']['rows']: bands.update(range(row[0] - 16, row[0]))
     R = random.Random(71)
-    for i in range(60):
-        x = int(R.random() * W); y = 26 + int(R.random() * 150)
+    n = 0
+    while n < 44:
+        x = int(R.random() * W); y = 26 + int(R.random() * 126)
+        if any(yy in bands for yy in range(y - 1, y + 2)): continue
+        n += 1
         cv.px(x, y, 0x30)
         if R.random() < 0.12 and cv.keep[y, x] == 0:          # a few twinkling crosses
             for (dx, dy) in ((1, 0), (-1, 0), (0, 1), (0, -1)): cv.px(x + dx, y + dy, 0x13)
@@ -896,10 +904,9 @@ def paint_night(cv, L, P):
     for y in range(-mr, mr + 1):
         for x in range(-mr, mr + 1):
             d2 = x * x + y * y
-            if d2 > mr * mr: continue
-            lit = (x - 2) ** 2 + (y - 2) ** 2 > (mr - 1) ** 2
+            if d2 > mr * mr or my + y < 152: continue
             cv.px(mx + x, my + y, 0x30)
-    for (dx, dy, r) in ((-9, -5, 4), (7, -11, 3), (8, 3, 5), (-3, 9, 3)):
+    for (dx, dy, r) in ((-11, -16, 4), (8, -22, 3), (13, -11, 5), (-2, -9, 3), (-20, -6, 3)):
         for y in range(-r, r + 1):
             for x in range(-r, r + 1):
                 if x * x + y * y > r * r: continue
@@ -908,12 +915,12 @@ def paint_night(cv, L, P):
                 if (mx + xx + my + yy) % 2 == 0: cv.px(mx + xx, my + yy, 0x13)
     # low hills: the far row purple, the near row black with a purple ridge, a village's lights between them
     for x in range(W):
-        h1 = 160 + math.sin(x / 26.0 + 1.3) * 7 + math.sin(x / 11.0) * 1.5
-        h2 = 172 + math.sin(x / 37.0 + 4.0) * 5 + math.sin(x / 13.0 + 2) * 1
+        h1 = 175 + math.sin(x / 26.0 + 1.3) * 3 + math.sin(x / 11.0) * 1
+        h2 = 180 + math.sin(x / 37.0 + 4.0) * 1.5 + math.sin(x / 13.0 + 2) * 0.5
         for y in range(int(h1), 184): cv.px(x, y, 0x13 if y < int(h2) else 0x0F)
         if int(h2) < 184: cv.px(x, int(h2), 0x13)
     for x in (22, 41, 150, 171, 236):
-        y = int(172 + math.sin(x / 37.0 + 4.0) * 5 + math.sin(x / 13.0 + 2)) - 2
+        y = int(180 + math.sin(x / 37.0 + 4.0) * 1.5 + math.sin(x / 13.0 + 2) * 0.5) - 2
         cv.px(x, y, 0x16)
 
 PAINT_UNUSED = None
@@ -1295,7 +1302,7 @@ def draw_spring(cv, x, y, sq, P):
     cv.rect(x + 4, y - 4 + sq, 8, 2, 0x28, True)
 
 # ---------------- the bonus stage: below the split ----------------
-MOON = (80, 154, 24)
+MOON = (80, 183, 29)      # (its top at 154: under the lowest row of dango, which sways from round 2)
 PAD_C0 = (0, 12, 24); BOWL_C0 = (8, 20)
 def bonus_attr(bx, by):
     if by in (14, 0): return 1

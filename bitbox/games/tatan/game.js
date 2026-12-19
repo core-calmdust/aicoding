@@ -1399,21 +1399,12 @@ const G = {
       this.scores(bd).forEach((r, i) => { const y = 44 + i * 17, c = S.hl === r.n + r.s ? ((t >> 3) & 1 ? 'm' : '7') : i < 3 ? ['m', 'E', 'n'][i] : '6'; D.text(String(i + 1).padStart(2, ' ') + '.', 76, y, c); D.text(r.n, 116, y, c); D.text(D.num(r.s, 7), 244, y, c, { a: 'r' }); });
     }
   },
-  // the in-game logo: the printed one (cab/cabinet.js TATAN_CAB.logo) snapped to the palette, else dot letters
+  // the in-game logo: the printed one (cab/cabinet.js TATAN_CAB.logo) snapped to the palette by BB.snapLogo, else dot letters
   dotLogo(ja) {
     const CA = window.TATAN_CAB, key = ja ? 'ja' : 'en';
     if (this._dl && this._dl.k === key) return this._dl.c;
     if (!CA || !CA.logo || !CA.ready) return null;
-    const W = 300, H = 92, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
-    const was = CA.lang; CA.lang = key; try { CA.logo(g, W / 2, 50, 250, ja ? 42 : 40); } finally { CA.lang = was; }
-    const im = g.getImageData(0, 0, W, H), d = im.data, keys = '17spqrlmnoxyzghi6', pal = [...keys].map(k => BB.RGB[k]);
-    for (let i = 0; i < d.length; i += 4) {
-      if (d[i + 3] < 128) { d[i + 3] = 0; continue; }
-      const a = d[i + 3] / 255, r = d[i] / a, gg = d[i + 1] / a, b = d[i + 2] / a; let best = 0, bd = 1e9;
-      pal.forEach((q, j) => { const e = (q[0] - r) ** 2 * 0.3 + (q[1] - gg) ** 2 * 0.59 + (q[2] - b) ** 2 * 0.11; if (e < bd) { bd = e; best = j; } });
-      d[i] = pal[best][0]; d[i + 1] = pal[best][1]; d[i + 2] = pal[best][2]; d[i + 3] = 255;
-    }
-    g.putImageData(im, 0, 0);
+    const c = BB.snapLogo(g => { const was = CA.lang; CA.lang = key; try { CA.logo(g, 150, 50, 250, ja ? 42 : 40); } finally { CA.lang = was; } }, 300, 92, '17spqrlmnoxyzghi6');
     this._dl = { k: key, c }; return c;
   },
   logo(cx, y) {

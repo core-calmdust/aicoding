@@ -1047,8 +1047,8 @@ const G = {
   /* ---- the bonus stage between rounds: MOCHI BOUNCE (see stages.js) ---- */
   startBonus() {
     const S = this.S; this.L = Ph.makeLevel(BONUS);
-    const dango = []; for (const [y, ...xs] of BONUS.rows) for (const x of xs) dango.push({ x, y, got: false });
-    S.bon = { t: S.gm === 'easy' ? BONUS.time * 1.5 : BONUS.time, n: 0, res: null, lv: 0, aT: -99, sink: 0, best: 0, dango, pads: BONUS.pads.map(([x0, x1, c, k]) => ({ x0, x1, c, k, d: 0, v: 0 })) };
+    const dango = []; BONUS.rows.forEach(([y, ...xs], r) => { for (const x of xs) dango.push({ x, y, bx: x, r, got: false }); });
+    S.bon = { t: S.gm === 'easy' ? BONUS.time * 1.5 : BONUS.time, ph: 0, inc: BONUS.swayInc(S.round), n: 0, res: null, lv: 0, aT: -99, sink: 0, best: 0, dango, pads: BONUS.pads.map(([x0, x1, c, k]) => ({ x0, x1, c, k, d: 0, v: 0 })) };
     S.P = { x: 160, y: BONUS.top, vx: 0, vy: 0, face: 1, st: 'sink', fanT: 0, inv: 0 };
     S.fx = []; S.pops = []; S.chain = 0; S.chainT = 0; S.pow = 0; S.winds = []; S.goo = null; S.en = []; S.dar = []; S.moon = null; S.onibi = null; S.item = null;
     S.mode = 'bintro'; S.t = 0;
@@ -1066,6 +1066,8 @@ const G = {
   stepBonus() {
     const S = this.S, P = S.P, B = S.bon;
     S.frame++;
+    // from round 2 the rows of dango sway (stages.js BONUS.sway), faster each round
+    if (B.inc) { B.ph = (B.ph + B.inc) & 0xffff; for (const d of B.dango) d.x = d.bx + BONUS.swayAt(d.r, B.ph); }
     // the cushions spring back on their own (a damped wobble) unless Pyon is pressing one down
     for (const p of B.pads) if (!(P.st === 'sink' && p === B.on)) { p.v += -0.28 * p.d - 0.16 * p.v; p.d += p.v; }
     if (S.mode === 'bintro') { if (S.t === 150) Chip.play(window.MochiMusic && window.MochiMusic.songs[BONUS.music] ? BONUS.music : 'st2'); if (S.t > 170) { S.mode = 'bplay'; S.t = 0; B.on = this.padAt(P.x); B.sink = 0; } this.stepFx(); return; }
@@ -1868,21 +1870,12 @@ const G = {
   },
   // the title (こあ 2026-12-11 改題「ぺったんたん！」/ 英語版「PETTANTAN! – Dango Collector」)
   // dot-art copy of the printed logo (こあ 2026-12-11「ゲーム内タイトルも今のロゴっぽく」): the cabinet's own logo() drawn small,
-  // then every pixel snapped to the palette (no blending: half-covered edge pixels are dropped or kept whole)
+  // then snapped to the palette by BB.snapLogo (drawn 4× big, each dot the majority colour: no stray edge dots)
   dotLogo(ja) {
     const CA = window.MOCHI_CAB, key = ja ? 'ja' : 'en';
     if (this._dl && this._dl.k === key) return this._dl.c;
     if (!CA || !CA.logo || !CA.ready) return null;
-    const W = 300, H = 92, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
-    const was = CA.lang; CA.lang = key; try { CA.logo(g, W / 2, 50, 236, ja ? 46 : 42); } finally { CA.lang = was; }
-    const im = g.getImageData(0, 0, W, H), d = im.data, keys = '17spqrlmnoxyz6', pal = [...keys].map(k => BB.RGB[k]);
-    for (let i = 0; i < d.length; i += 4) {
-      if (d[i + 3] < 128) { d[i + 3] = 0; continue; }
-      const a = d[i + 3] / 255, r = d[i] / a, gg = d[i + 1] / a, b = d[i + 2] / a; let best = 0, bd = 1e9;
-      pal.forEach((q, j) => { const e = (q[0] - r) ** 2 * 0.3 + (q[1] - gg) ** 2 * 0.59 + (q[2] - b) ** 2 * 0.11; if (e < bd) { bd = e; best = j; } });
-      d[i] = pal[best][0]; d[i + 1] = pal[best][1]; d[i + 2] = pal[best][2]; d[i + 3] = 255;
-    }
-    g.putImageData(im, 0, 0);
+    const c = BB.snapLogo(g => { const was = CA.lang; CA.lang = key; try { CA.logo(g, 150, 50, 236, ja ? 46 : 42); } finally { CA.lang = was; } }, 300, 92, '17spqrlmnoxyz6');
     this._dl = { k: key, c }; return c;
   },
   logo(cx, y) {

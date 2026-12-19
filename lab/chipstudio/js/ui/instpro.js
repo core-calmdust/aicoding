@@ -248,6 +248,14 @@ function dress(V, E, ch) {
     if (hd && leds.length) { const sw = h('span', 'opsw'); sw.append(...leds); if (hd.classList.contains('oph')) hd.append(sw); else { const nh = h('div', 'oph'); hd.before(nh); nh.append(hd, sw); } }
     op.append(one);
   }
+  /* [12-19 こあ「つまみ：左寄りになっててバランス悪いのでレイアウトをよく」] the knobs' rows spread over their card: as many
+     even columns as the card's longest row, each knob centred in its own, so a shorter row's knobs stand under the
+     longer's (the filter's LFO under its CUT) and nothing gathers at the left with the rest of the card empty */
+  for (const box of E.querySelectorAll('.op, .mod')) {
+    const rows = [...box.querySelectorAll('.krow')].filter(r => (r.closest('.op') || r.closest('.mod')) === box && !r.matches('.arp, .leds, .tight, .fmtop>.krow') && r.querySelector(':scope > .knob'));
+    const n = Math.max(0, ...rows.map(r => r.children.length)); if (n < 2) continue;
+    for (const r of rows) { r.classList.add('kspr'); r.style.setProperty('--kn', n); }
+  }
 }
 /* ---------- the sections' heads: a number in the signal's order, the name in English, a line of what it is set to
    ([12-19 こあ「FM音源〜みたいなところも英語にして、こういう感じのデザイン性高いものに」: the master's effects' steps,

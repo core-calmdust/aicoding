@@ -669,6 +669,7 @@ void start_bonus(void) {
   u8 i;
   S.bon = 1; DEF = &STAGE_DEFS[STAGE_BONUS]; lv_make(&L, DEF->ops);
   S.b_t = S.gm == GM_EASY ? BONUS_TIME * 3 / 2 : BONUS_TIME; S.b_n = 0; S.b_res = 0; S.b_lv = 0; S.b_aT = -99; S.b_sink = 0; S.b_on = 0xFF;
+  S.b_ph = 0; S.b_inc = BONUS_SWAY_INC[MIN(S.round, N_SWAY_INC - 1)]; memset(S.b_off, 0, sizeof S.b_off);
   memset(S.b_got, 0, sizeof S.b_got); for (i = 0; i < 3; i++) { S.pad_d[i] = 0; S.pad_v[i] = 0; }
   memset(&S.P, 0, sizeof S.P); S.P.x = FX(160); S.P.y = FX(BONUS_TOP); S.P.face = 1; S.P.st = 9; /* sink */ S.inv = 0; S.fanT = 0;
   memset(S.fx, 0, sizeof S.fx); fx_hi = 0; memset(S.pops, 0, sizeof S.pops); for (i = 0; i < MAX_WINDS; i++) S.winds[i].t = -1;
@@ -717,9 +718,12 @@ static void bonus_move(u8 live) {
     if (live && P->y > FX(206)) end_bonus(2);
   }
 }
+/* where dango i is now: from round 2 each row sways (the browser's BONUS.sway; the same integer sums) */
+s16 bonus_dx(u8 i) { return BONUS_DANGO[i][0] + S.b_off[BONUS_DANGO_ROW[i]]; }
 static void step_bonus(void) {
   Player *P = &S.P; u8 i;
   S.frame++;
+  if (S.b_inc) { s8 sn; S.b_ph += S.b_inc; sn = (s8)(((s32)SIN256[S.b_ph >> 8] * 127 + 8192) >> 14); for (i = 0; i < N_SWAY_ROWS; i++) S.b_off[i] = (s8)(((s16)BONUS_SWAY_AMP[i] * sn + 64) >> 7); }
   for (i = 0; i < 3; i++) if (!(P->st == ST_SINK && i == S.b_on)) { S.pad_v[i] += (-72 * S.pad_d[i] - 41 * S.pad_v[i]) >> 8; S.pad_d[i] += S.pad_v[i]; }
   if (S.mode == M_BINTRO) { if (S.t == 150) snd_play(MU_BONUS); if (S.t > 170) { S.mode = M_BPLAY; S.t = 0; S.b_on = pad_at(P->x); S.b_sink = 0; } step_fx(); return; }
   if (S.mode == M_BEND) {
@@ -735,7 +739,7 @@ static void step_bonus(void) {
   bonus_move(1);
   if (S.mode != M_BPLAY) return;
   for (i = 0; i < N_BONUS_DANGO; i++) {
-    s32 dx = FX(BONUS_DANGO[i][0]), dy = FX(BONUS_DANGO[i][1]);
+    s32 dx = FX(bonus_dx(i)), dy = FX(BONUS_DANGO[i][1]);
     if (S.b_got[i] || ABS(P->x - dx) > FX(9) || P->y - FX(14) > dy || P->y < dy - FX(14)) continue;
     S.b_got[i] = 1; S.b_n++;
     snd_sfx(SFX_DANGO0 + (S.b_n - 1) % 12);

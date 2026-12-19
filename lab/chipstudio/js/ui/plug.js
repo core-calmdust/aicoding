@@ -316,7 +316,11 @@ const Plugs = {
      CSS pixels, or null when unchanged size is not needed; xy(e) → the pointer in CSS pixels */
   canvas(cls) {
     const cv = h('canvas', cls || ''), g = cv.getContext('2d');
-    cv.fit = () => { const W = cv.clientWidth, H = cv.clientHeight, z = (cv.closest('.pw') || {}).style ? +(cv.closest('.pw').style.zoom || 1) : 1, d = (window.devicePixelRatio || 1) * z, bw = Math.round(W * d), bh = Math.round(H * d); if (cv.width !== bw || cv.height !== bh) { cv.width = bw; cv.height = bh; } g.setTransform(bw / Math.max(1, W), 0, 0, bh / Math.max(1, H), 0, 0); cv.W = W; cv.H = H; return g; };
+    /* [12-19 こあ「マスタリングプラグイン周りも減らせる負荷は減らしたい」] the size on screen from a ResizeObserver, not read
+       on every frame (clientWidth after the play line's DOM changes is a layout forced each frame); the rounded corners
+       are the drawing's own (a clip, see PlugH.rclip), the canvas square to the compositor */
+    let sz = null; try { new ResizeObserver(() => { sz = null; }).observe(cv); } catch (e) {}
+    cv.fit = () => { if (!sz) sz = [cv.clientWidth, cv.clientHeight]; const [W, H] = sz, pw = cv.closest('.pw'), z = pw ? +(pw.style.zoom || 1) : 1, d = (window.devicePixelRatio || 1) * z, bw = Math.round(W * d), bh = Math.round(H * d); if (cv.width !== bw || cv.height !== bh) { cv.width = bw; cv.height = bh; cv._cr = null; } h.rclip(cv, g, bw / Math.max(1, W), bh / Math.max(1, H), W, H); cv.W = W; cv.H = H; return g; };
     cv.xy = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * cv.clientWidth, (e.clientY - r.top) / r.height * cv.clientHeight]; };
     return cv;
   },
@@ -344,5 +348,23 @@ const Plugs = {
   },
 };
 window.Plugs = Plugs;
+/* a canvas's rounded corners cut by itself: the CSS radius (--cr, read once per size) taken out of the four corners
+   (transparent) once the drawing in hand is done (a microtask), the transform set (sx, sy: backing pixels per CSS
+   pixel). Four small fills: a clip of the whole drawing to a rounded rectangle would be a mask on every frame */
+h.rclip = (cv, g, sx, sy, W, H) => {
+  g.setTransform(sx, 0, 0, sy, 0, 0);
+  if (cv._cr == null) cv._cr = parseFloat(getComputedStyle(cv).getPropertyValue('--cr')) || 0;
+  const r = Math.min(cv._cr, W / 2, H / 2); if (!(r > 0) || cv._rq) return;
+  cv._rq = true;
+  queueMicrotask(() => {
+    cv._rq = false; g.save(); g.setTransform(sx, 0, 0, sy, 0, 0); g.globalCompositeOperation = 'destination-out'; g.globalAlpha = 1; g.beginPath();
+    const P = Math.PI;
+    g.moveTo(0, 0); g.lineTo(r, 0); g.arc(r, r, r, -P / 2, -P, true); g.closePath();
+    g.moveTo(W, 0); g.lineTo(W, r); g.arc(W - r, r, r, 0, -P / 2, true); g.closePath();
+    g.moveTo(W, H); g.lineTo(W - r, H); g.arc(W - r, H - r, r, P / 2, 0, true); g.closePath();
+    g.moveTo(0, H); g.lineTo(0, H - r); g.arc(r, H - r, r, P, P / 2, true); g.closePath();
+    g.fill(); g.restore();
+  });
+};
 window.PlugH = h;
 })();
