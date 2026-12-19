@@ -11,7 +11,7 @@
    The console is named by its short name only (claude/bitbox-console-spec.md 機種の呼び方). */
 (function () {
 'use strict';
-const PACK_V = 2;   // bump when tools/retro-packshots.js has drawn the pictures again
+const PACK_V = 3;   // bump when tools/retro-packshots.js has drawn the pictures again
 const SHOTS = [['box', 'box'], ['box-front', 'box-front'], ['box-back', 'box-back'], ['cart', 'cart']];
 
 /* ---- the ZIP file (stored or deflated entries, one central directory; UTF-8 names) ---- */

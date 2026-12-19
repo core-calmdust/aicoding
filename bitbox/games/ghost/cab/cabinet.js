@@ -152,7 +152,7 @@ function skyline(g, x0, y0, w, h, col, seed) {
 }
 // the logo as printed: chunky letters that wobble, a slime-green GHOST that drips (its O is a ghost's face),
 // a candy-orange TRAIN riding a strip of track. two: stacked (cards); else one line (marquee).
-function logo(g, cx, cy, maxW, size, two) {
+function logo(g, cx, cy, maxW, size, two, o) {
   const W1 = [...'GHOST'], W2 = [...'TRAIN'];
   const RO = [-0.12, 0.08, -0.06, 0.1, -0.08], DY = [0.04, -0.06, 0.06, -0.04, 0.05], SC = [1.08, 0.94, 1.06, 0.96, 1.04];
   const lay = (sz, word) => { g.font = `400 ${sz}px ${FDL}`; const ws = word.map((c, i) => g.measureText(c).width * SC[i] * 0.94); return { ws, W: ws.reduce((a, b) => a + b, 0) }; };
@@ -165,15 +165,32 @@ function logo(g, cx, cy, maxW, size, two) {
   if (two) { place(W1, L1, 0, -sz * 0.6, 0); place(W2, L2, 0, sz * 0.6, 1); }
   else { const tot = L1.W + L2.W + sz * gap; place(W1, L1, -tot / 2 + L1.W / 2, 0, 0); place(W2, L2, tot / 2 - L2.W / 2, 0, 1); }
   const each = (f, only) => at.forEach((a, i) => { if (only != null && a.line !== only) return; g.save(); g.translate(a.x, a.y); g.rotate(a.r); g.font = `400 ${sz * a.k}px ${FDL}`; f(a.c, sz * a.k, a, i); g.restore(); });
-  // the track under TRAIN: rails with ties
-  { const t = at.filter(a => a.line === 1), x0 = t[0].x - sz * 0.5, x1 = t[t.length - 1].x + sz * 0.5, y = (two ? sz * 0.6 : 0) + sz * 0.66;
-    g.save(); g.rotate(0); for (let x = x0 + sz * 0.08; x < x1; x += sz * 0.26) { g.fillStyle = INK; g.fillRect(x - sz * 0.06, y - sz * 0.02, sz * 0.12, sz * 0.16); g.fillStyle = '#8a5a3a'; g.fillRect(x - sz * 0.04, y, sz * 0.08, sz * 0.12); }
-    g.lineCap = 'round'; g.strokeStyle = INK; g.lineWidth = sz * 0.12; g.beginPath(); g.moveTo(x0, y); g.lineTo(x1, y); g.stroke(); g.strokeStyle = '#d8dcf0'; g.lineWidth = sz * 0.05; g.beginPath(); g.moveTo(x0, y - sz * 0.005); g.lineTo(x1, y - sz * 0.005); g.stroke(); g.restore(); }
+  // the track under TRAIN, seen a little from above: two steel rails on wooden ties, the letters riding on it
+  // (こあ2 2026-12-19「線路になってるのはなんと無くわかるのですが白い部分は不要」「線路っぽくしてください」: no white strip)
+  // o.noTrack leaves it out: the screen's dot copy lays its own, dot by dot, from logo.track (game.js dotTrack)
+  const tl = at.filter(a => a.line === 1), x0 = tl[0].x - sz * 0.62, x1 = tl[tl.length - 1].x + sz * 0.62, rf = (two ? sz * 0.6 : 0) + sz * 0.5, rn = rf + sz * 0.24, ties = [];   // far rail, near rail (wider: nearer)
+  for (let x = x0 + sz * 0.14; x < x1 - sz * 0.08; x += sz * 0.32) ties.push(x);
+  logo.track = { x0, x1, rf, rn, ties, a: -0.03, sz };
+  const track = () => {
+    const tie = (x, d) => { g.beginPath(); g.moveTo(x - sz * 0.075 - d, rf - sz * 0.05 - d); g.lineTo(x + sz * 0.075 + d, rf - sz * 0.05 - d); g.lineTo(x + sz * 0.105 + d, rn + sz * 0.05); g.lineTo(x + sz * 0.105 + d, rn + sz * 0.1 + d); g.lineTo(x - sz * 0.105 - d, rn + sz * 0.1 + d); g.lineTo(x - sz * 0.105 - d, rn + sz * 0.05); g.closePath(); };
+    const rail = (ry, w, col) => { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(x0, ry); g.lineTo(x1, ry); g.stroke(); };
+    g.save(); g.lineCap = 'butt'; g.lineJoin = 'round';
+    // the ink drop shadow and rim, as the letters have
+    g.fillStyle = INK; g.save(); g.translate(sz * 0.03, sz * 0.08); ties.forEach(x => { tie(x, sz * 0.035); g.fill(); }); rail(rf, sz * 0.1, INK); rail(rn, sz * 0.13, INK); g.restore();
+    ties.forEach(x => { tie(x, sz * 0.035); g.fill(); });
+    // the ties: a lit top and a dark front edge
+    ties.forEach(x => { g.fillStyle = '#a8532e'; tie(x, 0); g.fill();
+      g.fillStyle = '#6b2e1b'; g.fillRect(x - sz * 0.105, rn + sz * 0.05, sz * 0.21, sz * 0.05); });
+    // the rails: ink rim, steel, a dark foot and a cool shine along the head
+    rail(rf, sz * 0.1, INK); rail(rn, sz * 0.13, INK);
+    for (const [ry, w] of [[rf, sz * 0.05], [rn, sz * 0.07]]) { rail(ry, w, '#9aa0b5'); rail(ry + w * 0.3, w * 0.4, '#5d6278'); rail(ry - w * 0.22, w * 0.35, '#c3c8ff'); }
+    g.restore(); };
   // slime drips under GHOST (drawn as part of the letters' outline passes)
   const drips = []; at.forEach((a, i) => { if (a.line === 0 && [0, 2, 4].includes(i)) drips.push({ x: a.x + (i === 2 ? -sz * 0.12 : sz * 0.1), y: a.y + sz * 0.34, l: sz * (i === 2 ? 0.42 : 0.28) }); });
   const dripPath = (d, grow) => { g.beginPath(); g.moveTo(d.x - sz * 0.07 - grow, d.y - sz * 0.06); g.lineTo(d.x - sz * 0.05 - grow, d.y + d.l); g.arc(d.x, d.y + d.l, sz * 0.06 + grow, Math.PI, 0, true); g.lineTo(d.x + sz * 0.07 + grow, d.y - sz * 0.06); g.closePath(); };
   // ink drop shadow, then the ink rim, white rim, fill, gloss: each pass over every letter so the outlines merge
   g.save(); g.translate(sz * 0.03, sz * 0.1); g.fillStyle = INK; drips.forEach(d => { dripPath(d, sz * 0.09); g.fill(); }); each((c, s) => { g.strokeStyle = INK; g.lineWidth = s * 0.34; g.strokeText(c, 0, 0); g.fillStyle = INK; g.fillText(c, 0, 0); }); g.restore();
+  if (!(o && o.noTrack)) track();   // over the letters' shadow, under their rims: TRAIN stands on the rails
   g.fillStyle = INK; drips.forEach(d => { dripPath(d, sz * 0.09); g.fill(); });
   each((c, s) => { g.strokeStyle = INK; g.lineWidth = s * 0.34; g.strokeText(c, 0, 0); });
   each((c, s) => { g.strokeStyle = '#fff'; g.lineWidth = s * 0.18; g.strokeText(c, 0, 0); });
