@@ -399,21 +399,19 @@ const start = {
 
 /* AGAIN — the start jingle's ending alone, for the restart after a miss or a continue (its READY is about 70 frames:
    the whole fanfare was cut off by the stage's song; こあ2 2026-12-18「再開する際のジングルが途中で終わって…区切りの
-   いい形にアレンジ」). The first take ran E7 up into A major and was too cheerful (こあ2 2026-12-19「テンションが明るすぎ
-   …少し抑えてゴーストトレインっぽい雰囲気で」): now a diminished-seventh creep (G♯ B D F) up into A minor, the train
-   whistle sighing in on the tonic, the theremin on the minor third under it and one toll of the title's bell, no
-   crash. Still too driving (こあ2 2026-12-19「もう少し勢いを抑えた感じの方がいい」): the run is two slow eighths instead
-   of four sixteenths, no drums, the bass and the saw held instead of struck, the theremin glides up into the minor third,
-   everything a little quieter. Same length as before (60 frames of sound, then quiet till the stage's song) */
+   いい形にアレンジ」). An E7 run up into the same A-major hit, 60 frames, then quiet till the stage's song.
+   2026-12-19: two darker, calmer takes were tried (a diminished creep into A minor, then without drums); compared side by
+   side the first one sounded best (こあ2「最初のを活かしで、サウンドをちょっと柔らかく」): its notes are kept and only the
+   sound is softened — the run on the singing 50 % voice (ans), the hit's arpeggio at the normal speed and quieter, the
+   VRC6 and the saw stab down, hats in place of the snare roll and a quieter crash */
 const again = {
   t16: 6, loop: false,
-  P1: '@lead v9 o5 b8 o6 d8 | @whistle v9 o5 a4. r4.',
-  P2: '@fa_dim v6 =56 4 | @tbell v8 o5 a4. r4.',
-  T: '@tbass o2 e4 | o2 a4. r4.',
-  V1: '@thrm q8 ~6,5 p5 v8 o5 g+4 | o6 c4. r4.',
-  V2: '@vpad v5 r4 | o4 e4. r4.',
-  S: '@slead v3 o3 e4 | o3 a4. r4.',
-  drums: 'r4 | r4. r4.',
+  P1: '@ans v12 o5 b16 o6 d16 e16 g+16 | o6 a4. r4.',
+  P2: '@fw_7 v8 =52 4 | @fw_M v8 =57 4. r4.',
+  T: '@tbass o2 e8 e8 | o2 a4 r8 r4.',
+  V1: '@vlead v8 o5 g+8 b8 | o6 c+4. r4.',
+  S: '@sstab v6 o3 e8 r8 | o3 a4 r8 r4.',
+  drums: 'v10 h16 h16 h16 h16 | v6 c4 r8 r4.',
 };
 
 /* STAGE 1 — "Moonlit Midway" (D minor, 150 bpm): a carnival two-step */
