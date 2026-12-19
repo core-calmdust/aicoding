@@ -1,0 +1,20 @@
+<!doctype html>
+<!-- Dev tool (2026-12-20): every shared skin on the game's home at once, for the rule that a UI change is checked in all きせかえ.
+     Each tile is the game page in an iframe with ?skinp=<id> (tried on, nothing saved), scaled down.
+     ?w=500&h=900 (phone, default) or ?w=1280&h=860 (PC); ?from=0&n=101 a slice. -->
+<html><head><meta charset="utf-8"><title>ほたるのよる — skins</title>
+<style>body{margin:0;background:#888;font:12px system-ui}#g{display:flex;flex-wrap:wrap;gap:6px;padding:6px}.t{background:#fff;padding:2px}.t b{display:block;font-size:11px;padding:1px 2px}.f{overflow:hidden;position:relative}.f iframe{border:0;transform-origin:0 0;position:absolute;left:0;top:0}</style>
+<script src="../../../shared/skins/skins.js?v=7"></script></head><body><div id="g"></div>
+<script>
+const q = new URLSearchParams(location.search), W = +q.get('w') || 500, H = +q.get('h') || 900, K = +q.get('k') || (W > 800 ? .3 : .36);
+const ids = [''].concat(SharedSkins.list).slice(+q.get('from') || 0).slice(0, +q.get('n') || 101);
+const g = document.getElementById('g');
+ids.forEach((id, i) => {
+  const d = document.createElement('div'); d.className = 't';
+  d.innerHTML = `<b>${i + (+q.get('from') || 0)} ${id || '(なし)'}</b><div class="f" style="width:${W * K}px;height:${H * K}px"></div>`;
+  const f = document.createElement('iframe'); f.width = W; f.height = H; f.style.transform = `scale(${K})`; f.loading = 'eager';
+  // stagger the loads so the browser keeps up
+  setTimeout(() => { f.src = '../index.html?skinp=' + (id || 'none'); }, i * 250);
+  d.querySelector('.f').appendChild(f); g.appendChild(d);
+});
+</script></body></html>
