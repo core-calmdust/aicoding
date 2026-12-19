@@ -403,7 +403,7 @@ const start = {
    2026-12-19: two darker, calmer takes were tried (a diminished creep into A minor, then without drums); compared side by
    side the first one sounded best (こあ2「最初のを活かしで、サウンドをちょっと柔らかく」): its notes are kept and only the
    sound is softened — the run on the singing 50 % voice (ans), the hit's arpeggio at the normal speed and quieter, the
-   VRC6 and the saw stab down, hats in place of the snare roll and a quieter crash */
+   VRC6 and the saw stab down and a quieter crash (the snare roll stays: こあ2「スネアが入っていてもOK」) */
 const again = {
   t16: 6, loop: false,
   P1: '@ans v12 o5 b16 o6 d16 e16 g+16 | o6 a4. r4.',
@@ -411,7 +411,7 @@ const again = {
   T: '@tbass o2 e8 e8 | o2 a4 r8 r4.',
   V1: '@vlead v8 o5 g+8 b8 | o6 c+4. r4.',
   S: '@sstab v6 o3 e8 r8 | o3 a4 r8 r4.',
-  drums: 'v10 h16 h16 h16 h16 | v6 c4 r8 r4.',
+  drums: 's16 s16 s16 s16 | v6 c4 r8 r4.',
 };
 
 /* STAGE 1 — "Moonlit Midway" (D minor, 150 bpm): a carnival two-step */
