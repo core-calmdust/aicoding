@@ -919,6 +919,17 @@ DarkFix:
   adc #.loword(hd_col)
   tax
   stz t0                     ; line
+  A8                         ; lines 0-7: the lives' span (the sprites' window with window 2 hides the rest of the
+  lda #8                     ; HUD's lines: DkWin)
+  sta [p1],y
+  iny
+  lda #HUD_LVX
+  sta [p1],y
+  iny
+  lda #HUD_LVX+44
+  sta [p1],y
+  iny
+  A16
 @ent: cpx t6
   bcc :+
   jmp @eend
@@ -944,7 +955,25 @@ DarkFix:
 @seg: lda t3                 ; the entry's lines in pieces: before the band, in it, after it
   bne :+
   jmp @ent
-: lda t0
+: lda t0                     ; (lines 0-7: put first, the lives' span: dropped here)
+  cmp #8
+  bcs @s8
+  lda #8
+  sec
+  sbc t0
+  cmp t3
+  bcc :+
+  lda t3
+: sta t4
+  lda f:dk_rp
+  beq :+
+  txa                        ; (a repeat entry: past its t4 words)
+  clc
+  adc t4
+  adc t4
+  tax
+: jmp @adv
+@s8: lda t0
   cmp t1
   bpl @nb
   lda t1                     ; before: up to the band
@@ -999,7 +1028,7 @@ DarkFix:
   sec
   sbc t4
   sta t3
-  bra @seg
+  jmp @seg
 ; t4 words: a run's one word, or the repeat entry's next ones (moved: X, Y past them)
 @cp: lda f:dk_rp
   beq @cr
@@ -1010,14 +1039,15 @@ DarkFix:
   mvn #$7E, #$7E
   plb
   rts
-@cr: lda t4
-  sta t7
+@cr: phx
+  ldx t4
   lda t5
 : sta [p1],y
   iny
   iny
-  dec t7
+  dex
   bne :-
+  plx
   rts
 @eend:
   sty t6                     ; the new table's end
@@ -1038,36 +1068,53 @@ DarkFix:
   bmi @slow
   cmp #256-22
   bpl @slow
+  txa                        ; (X runs to the band's end row: t4)
+  clc
+  adc t4
+  sta t4
+  phb                        ; (the tables in bank $7E: absolute, Y)
   A8
-@fl: lda f:DK_BL,x
+  lda #$7E
+  pha
+  plb
+@fl: lda a:1,y               ; the cone's right
+  cmp a:0,y
+  bcs @fm                    ; (something there)
+  lda f:DK_BL,x
   clc
   adc c_sx
-  sta t0
+  sta a:0,y
+  lda f:DK_BR,x
+  adc c_sx                   ; (no carry: all of it on screen)
+  sta a:1,y
+  iny
+  iny
+  inx
+  cpx t4
+  bne @fl
+  bra @fe
+@fm: sta t3                  ; the band's span widened to the cone's
   lda f:DK_BR,x
   clc
   adc c_sx
-  sta t3
-  iny
-  lda [p1],y                 ; the cone's right
-  dey
-  cmp [p1],y
-  bcc @fs                    ; (nothing there yet)
   cmp t3
   bcc :+
   sta t3
-: lda [p1],y
-  cmp t0
-  bcs @fs
-  sta t0
-@fs: lda t0
-  sta [p1],y
-  iny
+: lda f:DK_BL,x
+  clc
+  adc c_sx
+  cmp a:0,y
+  bcc :+
+  lda a:0,y
+: sta a:0,y
   lda t3
-  sta [p1],y
+  sta a:1,y
+  iny
   iny
   inx
-  dec t4
+  cpx t4
   bne @fl
+@fe: plb
   A16
   bra @col
   ; the band's spans clipped to the screen: each line's word widened to take in the headlamp's
@@ -1214,3 +1261,760 @@ DK_F1 = DK_AD<<8|$E0         ; (1, at 0.6: halved only)
 DK_FLASH:
   .word DK_F3,DK_F3,DK_F3,DK_F3, DK_F1,DK_F1,DK_F1,DK_F1, DK_N,DK_N,DK_N,DK_N,DK_N,DK_N,DK_N, DK_F2,DK_F2,DK_F2
   .word DK_F1,DK_F1,DK_F1,DK_F1,DK_F1,DK_F1,DK_F1,DK_F1
+
+; ---- the far ghosts sunk in the dark (こあ 2026-12-19「暗いステージ：遠くの敵は見えないくらい暗く、そこそこ近くなるにつれて
+; 今くらい見えるようにしたい」; game.js drawDark: each ghost's glow hole by its distance from the cart) ----
+; GhostDraw notes the box of each unlit ghost's sprites (DkNote); DkWin (BossDraw: after all the world's sprites) puts
+; window 2 over the parts of those boxes out of the light round the cart, line by line. On a dark stage's frames
+; WOBJSEL is $2B (hdma.s): the sprites inside window 2 and outside window 1 (the holes: the cone, the disc round the
+; cart; on the HUD's lines the lives, the ticket) are hidden, so a far ghost is not there but where the flashlight
+; finds it. The light's rim is 4 radii taken line by line (dy & 3 from the light's middle, 14 up from the cart's:
+; 88, 120, 104, 136 px), each box at its nearest point's distance: from 88 px a ghost shows on 3 lines in 4, from 104
+; on 2, from 120 on 1, from 136 on none (a box, not each line's own distance: the cheap way, kept in the frame's time).
+; The attic's lightning (dk_fl) sinks none: its flash shows them all. Its eyes and its
+; points, the lamps, the items, Stella are never in a box. Lit, caught or the peeker's eyes: not noted.
+DK_NBX = 8                   ; (boxes a frame)
+DK_W2 = $200                 ; (the dark's window 2 table: hd_win2 + this in each set, HdmaBuild's 16 bytes left alone)
+DK_RN = 137                  ; (the outer radius 136: a box this far or more is all hidden)
+DkBegin:
+  .a16
+  .i16
+  lda #0
+  sta f:dk_nb
+  sta f:dk_nd
+  sta f:dk_fl
+  lda f:dk_sw
+  beq :+
+  jsr DkGrey                 ; (the attic's lightning: the dark thinned, every ghost seen)
+  cmp #DK_N
+  beq :+
+  lda #1
+  sta f:dk_fl
+: rtl
+
+; DkFar (GhostDraw on a dark stage, X = the ghost × 2, kept; spr_x / spr_y its place): carry set if it is not to be
+; drawn: unlit, not caught, not the peeker (its eyes glint at any distance), its middle 168 px or more from the light's
+; (DK_RN + 31: no piece of it, nor its balloon, can reach into the light), so all of it would be hidden. Drawn, unlit
+; and 72 px or more away (DK_NEAR): dk_nd 1 and dk_o0 the OAM entry its pieces start at, for DkNote
+DK_FAR = DK_RN+31
+DK_NEAR = 72                 ; (its middle nearer: none of it, 16 px round, past the nearest radius 88)
+DkFar:
+  AI16
+  lda f:dk_fl
+  bne @no
+  lda g_lit,x
+  bne @no
+  lda g_st,x
+  cmp #GST_CAUGHT
+  beq @no
+  lda spr_x
+  sec
+  sbc c_sx
+  bpl :+
+  eor #$FFFF
+  inc a
+: cmp #DK_FAR
+  bcs @far
+  sta t1
+  lda c_sy
+  sec
+  sbc #14
+  sec
+  sbc spr_y
+  bpl :+
+  eor #$FFFF
+  inc a
+: cmp #DK_FAR
+  bcs @far
+  A8
+  sta f:WRMPYA
+  sta f:WRMPYB
+  A16
+  nop
+  nop
+  nop
+  lda f:RDMPYL
+  sta t2
+  A8
+  lda t1
+  sta f:WRMPYA
+  sta f:WRMPYB
+  A16
+  nop
+  nop
+  nop
+  lda f:RDMPYL
+  clc
+  adc t2
+  cmp #DK_FAR*DK_FAR
+  bcs @far
+  cmp #DK_NEAR*DK_NEAR
+  bcc @no
+@box: lda oam_n              ; (its sprites, from here, to a box: DkNote)
+  sta f:dk_o0
+  lda #1
+  sta f:dk_nd
+@no: clc
+  rtl
+@far: lda g_k,x              ; (the peeker is drawn at any distance: its eyes glint)
+  cmp #GK_PEEK
+  beq @box
+  sec
+  rtl
+
+; DkNote (GhostDraw, a ghost's end when dk_nd: X = the ghost × 2, kept): its sprites (dk_o0 … oam_n − 1) → a box
+DkNote:
+  AI16
+  lda #0                     ; (called when DkFar asked: drawn, unlit, not caught, not near)
+  sta f:dk_nd
+  lda oam_n
+  cmp f:dk_o0
+  beq @u0
+  lda f:dk_nb
+  cmp #DK_NBX*8
+  bcc :+
+@u0: jmp @upd
+:
+  lda oam_n                  ; (the end: the dangler's face only, not its long thread)
+  sta t1
+  lda g_k,x
+  cmp #GK_SPIDER
+  bne :+
+  lda f:dk_ob
+  sta t1
+: lda g_k,x
+  cmp #GK_PEEK
+  bne @box
+  lda g_t,x                  ; (the peeker: only its shimmer, t % 24 < 4, sinks; its eyes glint at any distance)
+  sta f:WRDIVL
+  A8
+  lda #24
+  sta f:WRDIVB
+  A16
+  nop
+  nop
+  nop
+  nop
+  nop
+  nop
+  nop
+  lda f:RDMPYL
+  cmp #4
+  bcc @box
+  jmp @upd
+@box:
+  phx
+  lda #$7FFF                 ; the box, + 256: left, right (p0), top, bottom (p1)
+  sta p0
+  sta p1
+  lda #0
+  sta p0+2
+  sta p1+2
+  lda f:dk_o0                ; (t4: the high table's bits from this sprite on, 2 a sprite, reloaded every 4th)
+  sta t0
+  lsr
+  lsr
+  tax
+  lda oam+512,x
+  and #$FF
+  sta t4
+  lda t0
+  and #3
+  beq :++
+  tax
+: lsr t4
+  lsr t4
+  dex
+  bne :-
+: lda t0
+  asl
+  asl
+  tax
+  lda t1
+  asl
+  asl
+  sta t1
+@e: cpx t1
+  bcc :+
+  jmp @ed
+: lda oam,x
+  and #$FF
+  clc
+  adc #256
+  sta t2
+  lda oam+1,x
+  and #$FF
+  cmp #224
+  bcs :+                     ; (224 …: above the top, wrapped)
+  clc
+  adc #256
+: sta t3
+  lda t4                     ; x bit 8, the size
+  lsr
+  bcc :+
+  tay
+  lda t2
+  sec
+  sbc #256
+  sta t2
+  tya
+: lsr
+  lda #8
+  bcc :+
+  lda #16
+: sta t5
+  lda t2
+  cmp p0
+  bcs :+
+  sta p0
+: clc
+  adc t5
+  dec a
+  cmp p0+2
+  bcc :+
+  sta p0+2
+: lda t3
+  cmp p1
+  bcs :+
+  sta p1
+: clc                        ; (a sprite shows a line under its y: its last line taken in)
+  adc t5
+  cmp p1+2
+  bcc :+
+  sta p1+2
+: lsr t4
+  lsr t4
+  inx
+  inx
+  inx
+  inx
+  txa
+  and #$0F
+  bne @e
+  txa
+  lsr
+  lsr
+  lsr
+  lsr
+  tay
+  lda oam+512,y
+  and #$FF
+  sta t4
+  bra @e
+@ed: lda p0                  ; clipped to the screen across, to the world's lines down
+  sec
+  sbc #256
+  bpl :+
+  lda #0
+: sta p0
+  lda p0+2
+  sec
+  sbc #256
+  bmi @no
+  cmp #256
+  bcc :+
+  lda #255
+: sta p0+2
+  cmp p0
+  bcc @no
+  lda p1
+  sec
+  sbc #256
+  bmi :+
+  cmp #16
+  bcs :++
+: lda #16
+: sta p1
+  lda p1+2
+  sec
+  sbc #256
+  bmi @no
+  cmp #215
+  bcc :+
+  lda #214
+: sta p1+2
+  cmp p1
+  bcc @no
+  lda c_sy                   ; none if all of it is in the light (every corner within 62 px across and down: under 88)
+  sec
+  sbc #14
+  sta t6
+  lda p0
+  jsr DkAx
+  bcs @in
+  lda p0+2
+  jsr DkAx
+  bcs @in
+  lda p1
+  jsr DkAy
+  bcs @in
+  lda p1+2
+  jsr DkAy
+  bcs @in
+@no: plx
+  jmp @upd
+@in: lda p0                  ; a box on the same side of the cart that it meets (8 px across, 4 lines down: a pack
+  clc                        ; of popcorn) takes it in
+  adc p0+2
+  jsr DkSide
+  sta t5
+  ldx #0
+@mk: txa
+  cmp f:dk_nb
+  bcc :+
+  jmp @add
+: lda f:dk_bx,x
+  clc
+  adc f:dk_bx+2,x
+  jsr DkSide
+  cmp t5
+  bne @mn
+  lda f:dk_bx+2,x
+  clc
+  adc #8
+  cmp p0
+  bcc @mn
+  lda p0+2
+  clc
+  adc #8
+  cmp f:dk_bx,x
+  bcc @mn
+  lda f:dk_bx+6,x
+  clc
+  adc #4
+  cmp p1
+  bcc @mn
+  lda p1+2
+  clc
+  adc #4
+  cmp f:dk_bx+4,x
+  bcc @mn
+  lda p0
+  cmp f:dk_bx,x
+  bcs :+
+  sta f:dk_bx,x
+: lda p0+2
+  cmp f:dk_bx+2,x
+  bcc :+
+  sta f:dk_bx+2,x
+: lda p1
+  cmp f:dk_bx+4,x
+  bcs :+
+  sta f:dk_bx+4,x
+: lda p1+2
+  cmp f:dk_bx+6,x
+  bcc :+
+  sta f:dk_bx+6,x
+: plx
+  jmp @upd
+@mn: txa
+  clc
+  adc #8
+  tax
+  jmp @mk
+@add: lda f:dk_nb
+  tax
+  lda p0
+  sta f:dk_bx,x
+  lda p0+2
+  sta f:dk_bx+2,x
+  lda p1
+  sta f:dk_bx+4,x
+  lda p1+2
+  sta f:dk_bx+6,x
+  txa
+  clc
+  adc #8
+  sta f:dk_nb
+  plx
+@upd: rtl
+
+; DkWin (BossDraw's start, A16 I16): window 2's table on a dark stage's play (channel 7): lines 0-15 the whole width
+; (window 1 holds the lives on 0-7: hidden but them), 16-214 a word a line (left, right; $00FF none), 215-223 left of
+; the speed (window 1 the ticket)
+DkWin:
+  .a16
+  .i16
+  lda f:dk_sw
+  bne :+
+  rtl
+:
+  lda f:dk_fl                ; (the lightning: none)
+  beq :+
+  lda #0
+  sta f:dk_nb
+:
+  lda hd_set                 ; the dark's table: its own place in the set (hd_win2 + DK_W2; HdmaSwap points channel 7
+  clc                        ; there): lines 0-15 the whole width, then runs of lines, (215) 9 lines left of the
+  adc #.loword(hd_win2)+DK_W2  ; speed, the end
+  sta p2
+  lda #^hd_win2
+  sta p2+2
+  lda c_sy
+  sec
+  sbc #14
+  sta t6                     ; the light's middle
+  A8
+  ldy #0
+  lda #8
+  sta [p2],y
+  ldy #3
+  sta [p2],y
+  ldy #1
+  lda #0
+  sta [p2],y
+  ldy #4
+  sta [p2],y
+  lda #255
+  ldy #2
+  sta [p2],y
+  ldy #5
+  sta [p2],y
+  A16
+  ldy #6
+  lda #16
+  sta t7                     ; (the next line to put)
+  ; the boxes by their tops: the highest left; it takes in the ones that share its lines on its side of the cart
+  ; (the other side's: the right one stays, a left one ends above it)
+@pk: ldx #0
+  lda #$7FFF
+  sta t1
+  lda #$FFFF
+  sta t5
+@pl: txa
+  cmp f:dk_nb
+  bcs @pd
+  lda f:dk_bx+4,x
+  cmp t1
+  bcs :+
+  sta t1
+  stx t5
+: txa
+  clc
+  adc #8
+  tax
+  bra @pl
+@pd: lda t5
+  bpl :+
+  jmp @tail
+: tax
+  lda f:dk_bx,x
+  sta p0
+  lda f:dk_bx+2,x
+  sta p0+2
+  lda f:dk_bx+4,x
+  sta p1
+  lda f:dk_bx+6,x
+  sta p1+2
+  lda #$7FFF
+  sta f:dk_bx+4,x            ; (taken)
+  lda p0
+  clc
+  adc p0+2
+  jsr DkSide
+  sta t3                     ; (1: right of the cart)
+@ab: ldx #0
+@a1: txa
+  cmp f:dk_nb
+  bcc :+
+  jmp @ad
+: lda f:dk_bx+4,x
+  cmp #$7FFF
+  beq @an
+  cmp p1+2
+  beq :+
+  bcs @an
+: lda f:dk_bx,x
+  clc
+  adc f:dk_bx+2,x
+  jsr DkSide
+  cmp t3
+  bne @ax
+  lda f:dk_bx,x              ; (the same side: together)
+  cmp p0
+  bcs :+
+  sta p0
+: lda f:dk_bx+2,x
+  cmp p0+2
+  bcc :+
+  sta p0+2
+: lda f:dk_bx+6,x
+  cmp p1+2
+  bcc :+
+  sta p1+2
+: lda #$7FFF
+  sta f:dk_bx+4,x
+  bra @ab
+@ax: lda t3
+  bne :+
+  lda f:dk_bx+4,x            ; (this one left: it ends above that one)
+  dec a
+  sta p1+2
+  bra @an
+: lda #$7FFF                 ; (this one right: that one dropped)
+  sta f:dk_bx+4,x
+@an: txa
+  clc
+  adc #8
+  tax
+  jmp @a1
+@ad: lda p1                  ; (not above the last one's lines)
+  cmp t7
+  bcs :+
+  lda t7
+  sta p1
+: lda p1+2
+  cmp p1
+  bcs :+
+  jmp @pk
+: lda p1                     ; the lines before it: none
+  sec
+  sbc t7
+  jsr DkNone
+  lda p1+2
+  inc a
+  sta t7
+  sec
+  sbc p1
+  sta t0                     ; its lines
+  ; all of it out of the light (its nearest point 137 px or more away): the box each line; else line by line
+  lda p1
+  sec
+  sbc t6
+  bpl :+
+  lda t6
+  sec
+  sbc p1+2
+  bpl :+
+  lda #0
+: cmp #DK_RN
+  bcs @wh
+  sta t1                     ; (down)
+  lda p0
+  sec
+  sbc c_sx
+  bpl :+
+  lda c_sx
+  sec
+  sbc p0+2
+  bpl :+
+  lda #0
+: cmp #DK_RN
+  bcs @wh
+  sta t4                     ; (across)
+  A8
+  sta f:WRMPYA
+  sta f:WRMPYB
+  A16
+  nop
+  nop
+  nop
+  lda f:RDMPYL
+  pha
+  A8
+  lda t1
+  sta f:WRMPYA
+  sta f:WRMPYB
+  A16
+  nop
+  nop
+  nop
+  pla
+  clc
+  adc f:RDMPYL
+  cmp #DK_RN*DK_RN
+  bcc @rim
+@wh:
+  lda t0                     ; (runs of up to 127 lines: the box)
+  cmp #128
+  bcc :+
+  lda #127
+: sta t1
+  A8
+  sta [p2],y
+  A16
+  iny
+  lda p0+2
+  xba
+  ora p0
+  sta [p2],y
+  iny
+  iny
+  lda t0
+  sec
+  sbc t1
+  sta t0
+  bne @wh
+  jmp @pk
+@rim:
+  sta t1                     ; (its nearest point's distance², A)
+  cmp #88*88
+  bcs :+
+  lda t0                     ; (all of it within the nearest radius: none)
+  jsr DkNone
+  jmp @pk
+: lda p0+2                   ; the box's span, a line by the light's radius on that line (dy & 3: 0 → 88, 1 → 120,
+  xba                        ; 2 → 104, 3 → 136): its word or none, put in t2 … t5 from its first line's
+  ora p0
+  sta t4
+  lda p1
+  sec
+  sbc t6
+  and #3
+  asl
+  sta t3                     ; (the first line's place, × 2)
+  lda #0                     ; X = ((k − first) & 3) × 2, k = 0 … 3
+  sec
+  sbc t3
+  and #6
+  tax
+  lda t4                     ; (k 0: 88, out of it here)
+  sta t2,x
+  txa
+  clc
+  adc #2
+  and #6
+  tax
+  lda t1
+  cmp #120*120
+  lda t4
+  bcs :+
+  lda #$00FF
+: sta t2,x
+  txa
+  clc
+  adc #2
+  and #6
+  tax
+  lda t1
+  cmp #104*104
+  lda t4
+  bcs :+
+  lda #$00FF
+: sta t2,x
+  txa
+  clc
+  adc #2
+  and #6
+  tax
+  lda t1
+  cmp #136*136
+  lda t4
+  bcs :+
+  lda #$00FF
+: sta t2,x
+@rk: lda t0                  ; (repeat blocks of up to 124 lines, a word a line: 4 to a turn, the order kept)
+  cmp #125
+  bcc :+
+  lda #124
+: sta t1
+  ora #$80
+  A8
+  sta [p2],y
+  A16
+  iny
+  lda t0
+  sec
+  sbc t1
+  sta t0
+  lda t1                     ; (the block's end in the table)
+  asl
+  sta t1
+  tya
+  clc
+  adc t1
+  sta t1
+@r0: lda t2
+  sta [p2],y
+  iny
+  iny
+  cpy t1
+  beq @rz
+  lda t3
+  sta [p2],y
+  iny
+  iny
+  cpy t1
+  beq @rz
+  lda t4
+  sta [p2],y
+  iny
+  iny
+  cpy t1
+  beq @rz
+  lda t5
+  sta [p2],y
+  iny
+  iny
+  cpy t1
+  bne @r0
+@rz: lda t0
+  beq :+
+  jmp @rk
+:
+  jmp @pk
+@tail: lda #215              ; the lines after the last box
+  sec
+  sbc t7
+  jsr DkNone
+  A8
+  lda #9
+  sta [p2],y
+  iny
+  lda #0
+  sta [p2],y
+  iny
+  lda #HUD_SPX-1
+  sta [p2],y
+  iny
+  lda #0
+  sta [p2],y
+  A16
+  rtl
+; DkNone: A lines (0 …) of none at Y (runs of up to 127)
+DkNone:
+  sta t1
+@n: lda t1
+  beq @e
+  cmp #128
+  bcc :+
+  lda #127
+: pha
+  A8
+  sta [p2],y
+  A16
+  iny
+  lda #$00FF
+  sta [p2],y
+  iny
+  iny
+  pla
+  eor #$FFFF
+  sec
+  adc t1
+  sta t1
+  bra @n
+@e: rts
+; DkSide: A = left + right → A = 1 if the middle is right of the cart, else 0
+DkSide:
+  lsr
+  cmp c_sx
+  beq :+
+  bcc :+
+  lda #1
+  rts
+: lda #0
+  rts
+; DkAx / DkAy: A = x (y): carry set if 62 or more from the light's middle across (down)
+DkAx:
+  sec
+  sbc c_sx
+  bra :+
+DkAy:
+  sec
+  sbc t6
+: bpl :+
+  eor #$FFFF
+  inc a
+: cmp #62
+  rts

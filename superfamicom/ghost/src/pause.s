@@ -410,13 +410,15 @@ PsHdma:
   lda #$7F
   sta CGADSUB
   lda #$E0
+  sta COLDATA
+  lda #$9F
   bra :++
 : lda #$FF
   sta CGADSUB
   lda #$E0|DK_PS
-: sta COLDATA
-  lda hdma_on
-  and #$9F
+  sta COLDATA
+  lda #$BF                   ; (a dark stage: window 1 kept, the sprites' window with window 2: beam.s DkWin)
+: and hdma_on
   ora #$01
   sta HDMAEN
   rtl

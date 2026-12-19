@@ -317,8 +317,17 @@ static void draw_dark(void) {
     if ((ry = rail_cp(i)) == 0x7FFF) continue;
     dark_stamp(DK_CP, x + wx, ry - cy + VY0 + wy);
   }
-  for (i = 0; i < S.ngh; i++) { Ghost *g = &S.gh[i]; s16 x = SX(g->x), y = SY(g->y); if (g->gone || x < -40 || x > 360) continue;
-    x += wx; y += wy; if (g->k != GK_PEEK) dark_stamp(DK_GHOST, x, y); else if (umod32_16((u16)g->t, 24) < 4) dark_stamp(DK_PEEK, x, y); else if ((g->t >> 2) & 1) dark_stamp(DK_PEEKE, x, y); }
+  /* a ghost's glow by its distance from the cart's light (game.js drawDark DARK.far; こあ 2026-12-19「遠くの敵は見えない
+     くらい暗く、そこそこ近くなるにつれて今くらい見えるように」): the whole hole nearer than 104 px, a small one (the cells
+     round its middle) to 124, none beyond (lit or caught: whole); the peeker's eye glint at any distance */
+  for (i = 0; i < S.ngh; i++) { Ghost *g = &S.gh[i]; s16 x = SX(g->x), y = SY(g->y), dx, dy; s32 d2; u8 f;
+    if (g->gone || x < -40 || x > 360) continue;
+    dx = x - kx; dy = y - (ky - 14); d2 = muls16(dx, dx) + muls16(dy, dy);
+    f = (g->lit || g->st == GS_CAUGHT || d2 < 104L * 104) ? 0 : d2 < 124L * 124 ? 1 : 2;
+    x += wx; y += wy;
+    if (g->k != GK_PEEK) { if (f < 2) dark_stamp(f ? DK_GHOSTM : DK_GHOST, x, y); }
+    else if (umod32_16((u16)g->t, 24) < 4) { if (f < 2) dark_stamp(f ? DK_PEEKM : DK_PEEK, x, y); }
+    else if ((g->t >> 2) & 1) dark_stamp(DK_PEEKE, x, y); }
   for (i = 0; i < S.nsh; i++) { Shot *b = &S.sh[i]; s16 x = SX(b->x); if (b->gone || x < -40 || x > 360) continue; dark_stamp(DK_SHOT, x + wx, SY(b->y) + wy); }
   for (i = 0; i < L->nitem; i++) { const Item *it = &L->items[i]; s16 x;
     if (it->k != IT_BAT || (S.got[i >> 3] & (1 << (i & 7)))) continue;

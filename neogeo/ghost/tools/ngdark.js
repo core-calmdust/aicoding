@@ -43,6 +43,12 @@ function pageStamps() {
   stamp('ghost', d => hole(d, 0, 0, 9, 0.45));
   stamp('peek', d => hole(d, 0, 0, 9, 0.7));
   stamp('peeke', d => hole(d, 0, -1, 4, 0.8));
+  // a far ghost's glow, fading with its distance from the cart's light (game.js drawDark DARK.far: smoothstep 1 → 0 from
+  // 88 to 144 px). The fix layer's dark is a cell black or clear (13 of 16 is black), so a fainter hole would clear the
+  // same cells: the fade is the hole's size instead, the whole one nearer than 104 px, then (to 124 px) only the 2 cells
+  // over its middle (the column it is in: the ghost half seen), none beyond. Those 2 cells are put below, not drawn
+  stamp('ghostm', d => {});
+  stamp('peekm', d => {});
   stamp('shot', d => hole(d, 0, 0, 6, 0.6));
   stamp('bat', d => hole(d, 0, 0, 8, 0.6));
   stamp('gap', d => hole(d, 1, -24, 16, 0.7));                               // (anchor: the lamp's post on the rail)
@@ -66,6 +72,7 @@ function pageStamps() {
   const { p, errs, close } = await open();
   await p.evaluate(() => { if (!window.__GT.glowSpr) throw new Error('page.js: glowSpr not handed out'); });
   const S = await p.evaluate(pageStamps);
+  for (const s of S) if (s.name === 'ghostm' || s.name === 'peekm') s.rows = [{ dr: -1, cells: [[0, 64]] }, { dr: 0, cells: [[0, 64]] }];
   if (errs.length) throw new Error(errs.join('\n'));
   await close();
   // the stamps: a byte stream each (rows: dr, dc0, n, n values), in the order dark.c names them
