@@ -114,6 +114,8 @@ function render(X) {
   E.innerHTML = ''; if (hd) { pick(X, hd); E.append(hd); } E.append(grid);
   paint(L, R, E);
   body.append(E);
+  // the columns evened: the right's last cards move left while that shortens the taller column
+  if (voice.length) for (;;) { const m = R.lastElementChild; if (!m || R.children.length < 2) break; const a = L.offsetHeight, b = R.offsetHeight, d = m.offsetHeight + 8; if (!(a + d < b)) break; L.append(m); }
   // the sampler (the sample players): the library and the sample, in the window
   if (SMP[ch.kind]) {
     const box = h('div', 'iwsmp smpw'); body.append(box);
@@ -188,7 +190,7 @@ function fitH(X) {
 // the slots and the side panel's button show which channels have a window open
 function upd() { for (const b of document.querySelectorAll('.mxis[data-ch], .iwbtn')) b.classList.toggle('open', wins.has(b.dataset.ch || (app && app.S.ch))); }
 // a window on the picked channel follows the side panel's instrument and layer
-function sync1(X) { const A = app, ch = CS.chan(X.ch), I = A.P.insts[A.S.inst]; if (X.ch === A.S.ch && ch && I && CS.instFits(I, ch.kind)) { X.own.inst = A.S.inst; X.own.layer = A.S.layer; } render(X); }
+function sync1(X) { if (!X.el) return; const A = app, ch = CS.chan(X.ch), I = A.P.insts[A.S.inst]; if (X.ch === A.S.ch && ch && I && CS.instFits(I, ch.kind)) { X.own.inst = A.S.inst; X.own.layer = A.S.layer; } render(X); }
 // a change anywhere: every window again
 function sync() { if (!app) return; for (const X of wins.values()) sync1(X); upd(); }
 window.StudioInstWin = { open, sync, upd, isOpen: chId => (chId ? wins.has(chId) : wins.size > 0), views: () => [...wins.values()].map(X => X.view) };
