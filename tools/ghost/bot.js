@@ -46,7 +46,7 @@ window.GTBOT = function (stage, frames, o) {
         if (B.k === 'ring' && B.st === 'open') best = { x: S.cam.x + B.sx, y: S.cam.y + B.sy + 18 };
         if (B.k === 'manor' && B.st === 'win' && B.wo >= 0) { const w = G.manorWin(B.wo); best = { x: S.cam.x + B.sx + w.x, y: S.cam.y + G.manorY() + w.y }; }
         if (B.k === 'clock' && B.st === 'swing') best = G.clockBob(B);
-        if (B.k === 'storm' && B.st === 'charge') best = G.stormHeart(B);
+        if (B.k === 'storm' && B.st === 'charge' && B.open > 0) best = G.stormHeart(B);
         if (B.k === 'manor' && B.st === 'door') best = { x: S.cam.x + B.sx + 48, y: S.cam.y + G.manorY() + 70 };
         if (!best) for (const g of S.gh) if (g.x > S.C.x - 10) best = g;
         for (const b of S.shots) if (b.k !== 'cell' && !(b.k === 'furn' && b.kind === 'chair') && b.t >= (o.lag || 0) && Math.hypot(b.x - S.C.x, b.y - S.C.y) < 110) best = b; if (S.boss.k === 'manor' && S.boss.st === 'chase') { best = null; } for (const g of S.gh) if (g.st !== 'caught' && g.t >= 12 + (o.lag || 0) && Math.hypot(g.x - S.C.x, g.y - S.C.y + 18) < 80) best = g; }

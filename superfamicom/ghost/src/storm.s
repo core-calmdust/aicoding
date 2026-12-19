@@ -50,6 +50,9 @@ th_n = ck_cog               ; strikes still to call this charge
 th_ct = ck_cogt             ; bo_t of the last call
 th_fast = ck_ph             ; 1 = under half its life
 th_pair = ck_pa             ; the ride being made is for a pair
+th_op = ck_tt               ; frames the heart is still bare (set at each call: game.js B.open, STORM_OPEN)
+STORM_OPEN = 48             ; (こあ 2026-12-19: it was bare the whole charge, and fell to one long beam)
+STORM_OPEN_EZ = 64
 
 .segment "HIBSS"
 tr_on: .res 2               ; the ride: 0 none, 1 being made, 2 made
@@ -82,6 +85,7 @@ StormInit:
   inx
   cpx #NSTRIKE*2
   bne :-
+  stz th_op
   lda #0
   sta f:tr_on
   lda th_fla                 ; (the flash's registers given back by NMI)
@@ -296,8 +300,11 @@ StormStep:
   sta th_ct
 @r: rts
 @charge:
-  ; ---- charging: the heart (x, y + 30) glows through the cloud: light it
-  lda bo_wx
+  ; ---- charging: the heart (x, y + 30) bared for th_op frames after each call: light it then
+  lda th_op
+  beq :+
+  dec th_op
+: lda bo_wx
   sta bqx
   sta t0
   lda bo_wy
@@ -307,6 +314,8 @@ StormStep:
   sta t1
   lda #10
   sta t2
+  lda th_op
+  beq @dark
   ldx #0
   jsl InBeamL
   bcc @dark
@@ -367,7 +376,9 @@ StormStep:
   inc a
   sta f:tr_age
   cmp #SIM_D
-  bcc @end
+  bcs @call
+  jmp @end                   ; (out of a branch's reach since the heart's th_op)
+@call:
   jsr StormCall
   lda #0                     ; (carry kept)
   sta f:tr_on
@@ -378,6 +389,11 @@ StormStep:
   sta th_ct                  ; (12 frames)
   bra @end
 : SFX SFX_SPIT
+  ldx #STORM_OPEN_EZ         ; the heart bared
+  lda f:d_hard
+  beq :+
+  ldx #STORM_OPEN
+: stx th_op
   dec th_n
   lda bo_t
   sta th_ct
@@ -446,6 +462,7 @@ StormStep:
   sta bo_st
   stz bo_t
   inc bo_cyc
+  stz th_op
 @r2: rts
 
 ; ---- the ride (stormCall's run): the cart as OnRail moves it (its speed eases 1/32 a frame to the one wanted, the
@@ -1058,6 +1075,9 @@ StormDraw:
   beq @np
   lda bo_hit
   bne @np
+  lda th_op                  ; (only while the heart is bare)
+  cmp #7
+  bcc @np
   lda frame
   and #8
   bne :+
@@ -1090,13 +1110,23 @@ StormDraw:
   lda #ST_LIT
   jsr BossPose
 @np:
-  ; the heart (charging or fallen): its colour and its sparks' turn with (f >> 2) & 3
+  ; the heart (bared after a call, blinking over its last 8 frames; or fallen): its colour and its sparks' turn with (f >> 2) & 3
   lda bq4
-  bne :+
+  beq @hd
+  lda th_op
+  beq @nh
+  cmp #9
+  bcs @hs
+  lda frame
+  and #2
+  beq @nh
+  bra @hs
+@hd:
   lda bo_on
   cmp #B_DEAD
   bne @nh
-: lda bq6
+@hs:
+  lda bq6
   sta bo_ox
   lda bq7
   clc
