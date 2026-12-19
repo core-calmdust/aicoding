@@ -32,7 +32,7 @@ void boss_start(void) {
   switch (L->boss) {
   case BS_STORM: B->hp = B->max = FXI(e ? 280 : boss_hp(400)); B->sx = FXI(380); B->sy = FXI(20); B->open = 0; break;
   case BS_CLOCK: B->hp = B->max = FXI(e ? 260 : boss_hp(360)); B->sx = FXI(360); B->sy = FXI(30); break;
-  case BS_RING: B->hp = B->max = FXI(e ? 150 : boss_hp(210)); B->sx = FXI(360); B->sy = FXI(50); break;
+  case BS_RING: B->hp = B->max = FXI(e ? 120 : boss_hp(210));   /* (EASY 150 → 120, こあ 2026-12-19) */ B->sx = FXI(360); B->sy = FXI(50); break;
   default: B->hp = B->max = FXI(3); B->core = B->coreMax = FXI(e ? 120 : boss_hp(120)); B->wx = S.camx - FXI(140); B->sx = -FXI(140);
     B->win[0] = B->win[1] = B->win[2] = 1; B->wo = -1; B->my = NOPOS;
 #ifdef MANORDOOR
@@ -111,7 +111,7 @@ static void step_ring(void) {
     if (B->wind > 0) { if (B->wind == WIND - 1) path_get(3, PO_RINGBALL, 180, NULL); if (--B->wind == 0) B->thr = 1; }
     if (B->thr && path_get(3, PO_RINGBALL, 180, NULL)) {
       static const s16 LX[3] = { 8, 56, 100 };
-      u8 n = fa || (hard && B->nth >= 1) ? 3 : 2, i, thrown = 0;
+      u8 n = hard && (fa || B->nth >= 1) ? 3 : 2, i, thrown = 0;   /* (EASY: two, angry too) */
       B->thr = 0;
       for (i = 0; i < n; i++) {
         s16 tt = ring_flight(70 + i * 8, i * 24); const CartPt *at; fx lx, dx, dy, x0 = wx - FXI(30), y0 = wy + FXI(30); Shot *b;
@@ -137,7 +137,7 @@ static void step_ring(void) {
   } else if (B->st == BS_OPEN) {
     if (in_beam(wx, wy + FXI(18), FXI(12))) hit_on(wx + fmul(rngf(), FXI(20)) - FXI(10), wy + FXI(18), 0, FX(1.2));
     if (B->hp <= 0) { boss_die(wx, wy + FXI(18)); return; }
-    if (B->t > (easy() ? 116 : fa ? 72 : 88)) { B->st = BS_CLOSED; B->t = 0; B->cyc++; }
+    if (B->t > (easy() ? 130 : fa ? 72 : 88)) { B->st = BS_CLOSED; B->t = 0; B->cyc++; }
   }
 }
 
@@ -412,12 +412,16 @@ static void draw_ring(void) {
   u8 open = B->st == BS_OPEN, fl = B->hit && (f & 2), wind = B->wind > 0, k;
   if (!B->dead) boss_bar(0, B->hp, B->max);
   if (fade_hide()) return;
-  /* the juggling (hat down, while no ball is thrown) and the wind-up */
-  if (!open && !B->dead) {
-    u8 any = 0, i; for (i = 0; i < S.nsh; i++) if (S.sh[i].k == SK_BALL) { any = 1; break; }
-    if (!any) for (k = 0; k < 3; k++) {
-      u16 a = (u16)(f * (wind ? PER(3) : PER(7)) + k * 21816U);
-      s16 bx = x - 32 + FRND(FMULI(fcosx(a), wind ? 9 : 7)), by = y + (wind ? 20 : 28) + FRND(FMULI(fsinx(a), wind ? 16 : 12));
+  /* the juggling (hat down, while no ball is thrown) and the wind-up; once he throws, the balls still waiting their
+     turn (t < 0) stay in his hand (they were drawn nowhere until they flew, こあ 2026-12-19「弾が消えることがある」) */
+  if (!B->dead) {
+    u8 any = 0, wait = 0, i; for (i = 0; i < S.nsh; i++) if (S.sh[i].k == SK_BALL) { any = 1; if (S.sh[i].t < 0) { u8 c = S.sh[i].c; wait |= 1 << (c == 'm' ? 1 : c == 'x' ? 2 : 0); } }
+    if (any || !open) for (k = 0; k < 3; k++) {
+      u16 a;
+      s16 bx, by;
+      if (any && !(wait & (1 << k))) continue;
+      a = (u16)(f * (wind ? PER(3) : PER(7)) + k * 21816U);
+      bx = x - 32 + FRND(FMULI(fcosx(a), wind ? 9 : 7)); by = y + (wind ? 20 : 28) + FRND(FMULI(fsinx(a), wind ? 16 : 12));
       spr_frame(F_MN_BALL + k, bx, by, 0);
       if (wind) spr_frame(F_MN_BGLOW + ((f >> 1) & 1), bx, by, 0);
     }

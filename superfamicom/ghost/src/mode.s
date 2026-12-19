@@ -363,7 +363,7 @@ BossHpL:
   rtl
 : lda f:B_HP-2,x
   rtl
-B_HPE: .word 150*16, 260*16, 280*16, 120*16
+B_HPE: .word 120*16, 260*16, 280*16, 120*16
 B_HPA: .word 252*16, 432*16, 480*16, 144*16
 
 ; ArcWave: ARCADE's peekaboo wave this frame? Carry set → d_wave holds the record (x, kind, y, a, fix, gi $FFFF)

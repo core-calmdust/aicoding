@@ -127,6 +127,7 @@ bo_pl: .res 4               ; its palette (long)
 bo_tx: .res 4               ; its text tiles (long)
 bo_ntx: .res 2
 bo_nmiss: .res 2
+bo_mc: .res 2               ; BossPose: its pieces not drawn for want of VRAM (reset by who wants to know)
 bo_miss: .res 2*BMISS
 bo_ns: .res 2               ; cache slots × 2
 bo_gp: .res 2               ; 1 = the ghost pool's pieces past s_keep are slots too
@@ -1217,7 +1218,7 @@ RingStep:
   ldx #72
 : lda f:d_hard
   bne :+
-  ldx #116                   ; (EASY: a longer look at his face)
+  ldx #130                   ; (EASY: a longer look at his face; 116 until 2026-12-19)
 : txa
   cmp bo_t
   bcs :+
@@ -1782,18 +1783,15 @@ RingPendAt:
 ; rail (ringFlight), the first on its front, the others 48 and 92 px further ahead
 RingThrow:
   .a16
-  lda #2
-  ldx bq2
-  bne :+
-  pha                        ; (EASY: 2 until he is fast)
-  lda f:d_hard
-  tax
-  pla
-  cpx #0
-  beq :++
-  ldx bo_nth
-  beq :++
-: lda #3
+  lda f:d_hard               ; (EASY: always 2, fast too — こあ 2026-12-19)
+  beq @two
+  lda bq2
+  bne @three
+  lda bo_nth
+  beq @two
+@three: lda #3
+  bra :+
+@two: lda #2
 : sta bq3                    ; n
   stz bq4                    ; i
 @b: lda bq4
@@ -4559,6 +4557,23 @@ ShPose:
   plx
   jmp HiBig
 
+; ShPoseOr: ShPose A; if nothing of it was drawn (its pieces not in VRAM yet), ShPose Y instead (こあ 2026-12-19
+; 「弾が消えることがある」)
+ShPoseOr:
+  .a16
+  .i16
+  phy
+  ldx oam_n
+  phx
+  jsr ShPose
+  plx
+  ply
+  cpx oam_n
+  bne :+
+  tya
+  jmp ShPose
+: rts
+
 ; HiBig: the size bits (16×16) of sprites X … oam_n − 1 (the x bits stay): a byte holds four sprites' bits
 HiBig:
   .a16
@@ -5026,8 +5041,11 @@ ShotsDraw:
   asl
   asl
   clc
-  adc #RP_JB+3
-  jsr ShPose
+  adc #RP_JB
+  tay                        ; (not in VRAM yet: the ball as juggled, never nothing)
+  clc
+  adc #3
+  jsr ShPoseOr
   lda 1,s
   tax
 : ; the target on the track: blinks every 4 frames, its arrow bobs every 8
@@ -5058,8 +5076,15 @@ ShotsDraw:
   and #1
   clc
   adc t0
+  pha                        ; (not in VRAM yet: its other colour, never nothing)
+  eor #2
+  clc
   adc #RP_MARK
-  jsr ShPose
+  tay
+  pla
+  clc
+  adc #RP_MARK
+  jsr ShPoseOr
   jmp @d
 @cog:
   ; a cog: its turn, its light bar while lit
@@ -5166,23 +5191,64 @@ MidDraw:
   pla
   jsr BossPose
 @nb:
+  ; the balls out: bqa = the colours still waiting their turn in his hand (sh_t < 0), bqb = any out. (こあ 2026-12-19
+  ; 「弾が消えることがある」: a ball waiting to be thrown was drawn nowhere, the 2nd and 3rd blinking out for 24 / 48
+  ; frames; and a thrown ball's picture came into VRAM only once it flew, so its first frames were missing.)
+  stz bqa
+  stz bqb
+  lda bo_on
+  cmp #B_FIGHT
+  beq :+
+  jmp @jx
+: ldx #0
+@bl: lda sh_k,x
+  cmp #1
+  bne @bn
+  sta bqb
+  lda sh_t,x
+  bpl @bn
+  lda sh_c,x
+  jsr Bit1
+  tsb bqa
+@bn: inx
+  inx
+  cpx #BSHOT*2
+  bne @bl
+  ; from the wind-up on, while any ball is out: the thrown balls' pictures and their targets kept in VRAM (the
+  ; target's four pictures take turns, each 4 frames in 16: unused for 12 they could be put out and miss a turn)
+  lda bo_wind
+  ora bqb
+  beq @nt
+  ldx #0                     ; (the three balls' flight pictures, the target's four)
+: phx
+  txa
+  clc
+  adc #RP_MARK
+  jsr BossTouch
+  lda 1,s
+  cmp #3
+  beq :+
+  asl
+  asl
+  clc
+  adc #RP_JB+3
+  jsr BossTouch
+: plx
+  inx
+  cpx #4
+  bne :--
+@nt: lda bqb
+  bne @jw                    ; (balls out: only those still waiting)
   lda bo_st
   cmp #2
   bne :+
-  jmp @hat
-: lda bo_on
-  cmp #B_FIGHT
-  beq :+
-  jmp @body
-: ldx #0                     ; (none while a ball is out)
-: lda sh_k,x
-  cmp #1
+  jmp @jx                    ; (the hat up: no juggling)
+: lda #7
+  sta bqa
+@jw: lda bqa
   bne :+
-  jmp @body
-: inx
-  inx
-  cpx #BSHOT*2
-  bne :--
+  jmp @jx
+:
   ; three balls round his left hand: a = f / 7 + k × 2.09, (7, 12) about (x − 32, y + 28); winding up f / 3,
   ; (9, 16) about y + 20, glowing
   lda frame
@@ -5224,6 +5290,10 @@ MidDraw:
   adc #20
   sta bo_oy
   lda bq9
+  jsr Bit1
+  bit bqa
+  beq @jn                    ; (thrown, or not his to throw now)
+  lda bq9
   asl
   asl
   clc
@@ -5238,17 +5308,19 @@ MidDraw:
   inx
 : txa
 : jsr BossPose
-  lda bq8
+@jn: lda bq8
   clc
   adc #85                    ; 2.09 rad
   sta bq8
   inc bq9
   lda bq9
   cmp #3
-  beq :+
+  beq @jx
   jmp @j
-:
-  bra @body
+@jx: lda bo_st
+  cmp #2
+  beq @hat
+  jmp @body
 @hat:
   ; the raised hat, up 10 px over the first 10 frames, tilting (sin(f / 7) × 1.5 at its crown): its upright picture
   ; with the top row of pieces shifted round(tl) and the middle row round(tl / 2)
@@ -5872,7 +5944,8 @@ BossPose:
 : sta t0
   pla
   bra @ty
-@pm: lda frame               ; (missing: the piece | its palette << 15, for BossUpload; once a frame — its pc_used,
+@pm: inc bo_mc               ; (missing, counted in bo_mc: the piece | its palette << 15, for BossUpload; once a frame — its pc_used,
+  lda frame
   cmp f:pc_used,x            ; unused while it is out of VRAM, marks it wanted — not looked up in the list each time)
   beq @sk
   sta f:pc_used,x
