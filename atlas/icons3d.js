@@ -1337,11 +1337,11 @@
     camp() {   // もりのキャンプ場 (2026-12-20): a 3×3 corner of the meadow in its log fence — grass tiles with mowing stripes, two round
       // trees, an orange tent pitched beside the first, a pencil × on a cell that can't take one, and a blue tent coming down beside the second
       const g = new T.Group(), K = .92;
-      const grass = on => M({ map: X.canvasTex('iccmp-g' + on, 128, 128, (c, W, H) => { c.fillStyle = on ? '#9fcb6a' : '#8cbd5a'; c.fillRect(0, 0, W, H);
+      const grass = on => M({ map: X.canvasTex('iccmp-g' + on, 128, 128, (c, W, H) => { c.fillStyle = on ? '#86bb50' : '#74ab42'; c.fillRect(0, 0, W, H);
         let sd = on ? 5 : 9; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
         for (let k = 0; k < 4; k++) { c.fillStyle = k % 2 ? 'rgba(255,255,220,.12)' : 'rgba(40,80,20,.08)'; c.fillRect(0, k * H / 4, W, H / 4); }
         for (let k = 0; k < 40; k++) { c.strokeStyle = r() < .5 ? 'rgba(60,110,30,.35)' : 'rgba(220,245,170,.35)'; c.lineWidth = 2; const x = r() * W, y = r() * H; c.beginPath(); c.moveTo(x, y); c.lineTo(x + 3 + r() * 4, y - 6 - r() * 5); c.stroke(); } }), roughness: .85 });
-      const wood = C(0x8a5a32, { roughness: .7 }), leafD = C(0x2f7a30, { roughness: .6 }), leafL = C(0x4e9e3c, { roughness: .55 }), trunk = C(0x7a4c28, { roughness: .8 });
+      const wood = C(0x6e4424, { roughness: .62 }), leafD = C(0x2f7a30, { roughness: .6 }), leafL = C(0x4e9e3c, { roughness: .55 }), trunk = C(0x7a4c28, { roughness: .8 });
       const tree = () => { const t = new T.Group(); t.add(at(mesh(new T.CylinderGeometry(.07, .09, .3, 12), trunk), 0, .15, 0));
         [[-.17, .36, .05, .2], [.17, .36, -.04, .2], [0, .4, .16, .19], [0, .55, -.02, .25]].forEach(([x, y, z, r], k) => t.add(at(mesh(new T.SphereGeometry(r, 20, 14), k === 3 ? leafL : leafD), x, y, z)));
         return t; };
@@ -1353,14 +1353,14 @@
         t.add(at(mesh(new T.CylinderGeometry(.012, .012, .2, 6), wood), 0, .56, .2));
         t.add(at(mesh(new T.ConeGeometry(.05, .12, 3), C(0xe5533f, { roughness: .6 })), .05, .62, .2, 0, 0, -Math.PI / 2));
         return t; };
-      g.add(rbox(3 * K + .3, .16, 3 * K + .3, .12, wood, true));
+      g.add(rbox(3 * K + .36, .42, 3 * K + .36, .16, wood, true));
       for (let i = 0; i < 9; i++) { const x = (i % 3 - 1) * K, z = ((i / 3 | 0) - 1) * K;
-        g.add(at(rbox(K - .05, .12, K - .05, .06, grass(i % 2), true), x, .16, z)); }
-      const top = .28;
+        g.add(at(rbox(K - .06, .12, K - .06, .06, grass(i % 2), true), x, .42, z)); }
+      const top = .54;
       g.add(at(tree(), -K, top, -K)); g.add(at(tent(0xf39a48, 0x7a3a18), 0, top, -K, 0, .15, 0));
       g.add(at(tree(), K, top, K));
-      const pen = C(0x4a5a34, { roughness: .8 }); [1, -1].forEach(s => g.add(at(mesh(new T.BoxGeometry(.46, .03, .06), pen), -K, top + .02, K, 0, s * Math.PI / 4, 0)));
-      g.add(HERO(at(tent(0x4fa3c8, 0x1f4b62), 0, top + .7, K, .12, -.3, .08)));
+      const pen = C(0x4a5a34, { roughness: .8 }); [1, -1].forEach(s => g.add(at(mesh(new T.BoxGeometry(.46, .03, .06), pen), -K, top + .02, K, 0, s > 0 ? 0 : Math.PI / 2, 0)));
+      const ht = tent(0x4fa3c8, 0x1f4b62); ht.scale.setScalar(1.55); g.add(HERO(at(ht, .05, top + 1.15, K - .05, .16, -.35, .12)));
       return g;
     },
     gallery() {   // ともしびギャラリー (2026-12-11): a 3×3 corner of the gallery floor — honey parquet cells, a plaster wall block with a
